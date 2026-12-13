@@ -1,0 +1,18 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListerPublic",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::__BUCKET__",
+      "Condition": { "StringLike": { "s3:prefix": "public/*" } }
+    },
+    {
+      "Sid": "LirePublic",
+      "Effect": "Allow",
+      "Action": "A_COMPLETER",
+      "Resource": "A_COMPLETER"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+[
+  { "id": 1, "title": "Préparer la maquette TaskBoard", "done": true },
+  { "id": 2, "title": "Écrire l'API des tâches", "done": false },
+  { "id": 3, "title": "Déployer sur AWS", "done": false }
+]

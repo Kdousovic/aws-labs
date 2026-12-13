@@ -1,2 +1,5 @@
 env.sh
 .claude/
+__pycache__/
+*.tmp.json
+recu.*

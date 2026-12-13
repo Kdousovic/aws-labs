@@ -1,32 +1,66 @@
-# aws-labs
+<div align="center">
 
-Support des labs de la formation AWS (3 jours). Chaque lab est dans sa propre branche : labs/1, labs/2, etc.
+# ☁️ aws-labs
 
-## Démarrage
+**Formation AWS · Fondamentaux**
 
-1. Faites un fork de ce dépôt sur votre compte GitHub. Décochez la case "Copy the main branch only", sinon les branches labs/* seront absentes.
-2. Ouvrez AWS CloudShell en région us-east-1, puis clonez votre fork :
+Fil rouge : **TaskBoard**, une petite application de suivi de tâches.
 
+</div>
+
+---
+
+## 🗺️ Parcours
+
+| | Lab | Ce que vous apprenez | ⏱️ |
+| :---: | --- | --- | :---: |
+| 🧰 | [**Lab 0** · Environnement](lab00/README.md) | Se connecter à AWS depuis le terminal | 10 min |
+| 🖥️ | [**Lab 1** · EC2, trois outils](lab01/README.md) | Console, CLI et boto3 | 35 min |
+| 🔐 | [**Lab 2** · Rôle et policy](lab02/README.md) | Le moindre privilège avec IAM | 35 min |
+
+## 📐 Cadre
+
+| | |
+| --- | --- |
+| **Terminal** | Git Bash sous Windows, AWS CLI v2 |
+| **Profil SSO** | `lab` |
+| **Région** | `us-east-1` |
+| **Compte** | un compte AWS par participant |
+| **Nommage** | préfixe `lab-<prenom>-` |
+
+> 📌 **Important**
+>
+> Données fictives uniquement. Faites le **nettoyage** à la fin de chaque lab.
+
+## 🚀 Démarrer un terminal
+
+À la racine du dépôt, dans chaque nouveau terminal :
+
+```bash
+source env.sh
 ```
-git clone https://github.com/<votre-compte>/aws-labs.git
-cd aws-labs
-```
 
-3. Choisissez un lab et suivez le README de la branche :
+✅ La ligne affichée doit commencer par `OK`. Puis allez dans le dossier du lab, par exemple `cd lab01`.
 
-```
-git checkout labs/1
-```
+> 💡 **Astuce**
+>
+> Chaque dossier contient tout son point de départ : un lab non terminé ne bloque pas le suivant.
 
-4. Pour changer de lab, utilisez la même commande avec un autre numéro. Les branches sont autonomes : aucun lab ne dépend d'un autre.
+## Si ça bloque (tous les labs)
 
-```
-git checkout labs/2
-```
+| Symptôme | Solution |
+| --- | --- |
+| `Token has expired` ou `Error loading SSO Token` | `aws sso login --profile lab`, puis `source env.sh` à la racine |
+| La ligne commence par `INCOMPLET` | Vérifiez `PRENOM` dans `env.sh` et la connexion SSO |
+| Une variable est vide dans une commande | Nouveau terminal : relancez `source env.sh` à la racine |
+| Un argument `/...` devient `C:/Program Files/Git/...` | `export MSYS_NO_PATHCONV=1` (déjà fait par `env.sh`) |
+| Fichier `/tmp/...` introuvable par la CLI | Utilisez un chemin relatif, aussi avec `file://` |
+| `$'\r': command not found` | Le script a des fins de ligne Windows : `sed -i 's/\r$//' fichier.sh` |
+| `python3` introuvable | Utilisez `python` |
+| Une commande interactive reste figée | Préfixez-la par `winpty` |
 
-## Règles
+## 🎓 Prérequis (formateur)
 
-- Utilisez uniquement le compte de formation jetable.
-- Ne saisissez aucune donnée réelle.
-- Préfixez vos ressources par votre prénom en minuscules.
-- Nettoyez vos ressources à la fin de chaque lab.
+- Droits des participants : EC2, S3, IAM, STS, lecture SSM.
+- Un VPC par défaut en `us-east-1` dans chaque compte (sinon : `lab01/rattrapage.sh`).
+- Communiquer aux participants l'URL de démarrage SSO et la Région d'IAM Identity Center.
