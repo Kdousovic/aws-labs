@@ -17,6 +17,8 @@ Fil rouge : **TaskBoard**, une petite application de suivi de tâches.
 | 🧰 | [**Lab 0** · Environnement](lab00/README.md) | Se connecter à AWS depuis le terminal | 10 min |
 | 🖥️ | [**Lab 1** · EC2, trois outils](lab01/README.md) | Console, CLI et boto3 | 35 min |
 | 🔐 | [**Lab 2** · Rôle et policy](lab02/README.md) | Le moindre privilège avec IAM | 35 min |
+| 🌐 | [**Lab 3** · Le VPC de TaskBoard](lab03/README.md) | Réseau public, réseau privé, security groups | 55 min |
+| 🚀 | [**Lab 4** · TaskBoard sur EC2](lab04/README.md) | Déployer l'application avec le user data | 40 min |
 
 ## 📐 Cadre
 
@@ -30,7 +32,7 @@ Fil rouge : **TaskBoard**, une petite application de suivi de tâches.
 
 > 📌 **Important**
 >
-> Données fictives uniquement. Faites le **nettoyage** à la fin de chaque lab.
+> Données fictives uniquement. Faites le **nettoyage** à la fin de chaque lab (sauf le VPC du lab 3, gardé pour la suite).
 
 ## 🚀 Démarrer un terminal
 

@@ -1,6 +1,6 @@
 # 🔐 Lab 2 · Rôle et policy minimale
 
-[⬅️ Lab 1](../lab01/README.md) · [🏠 Accueil](../README.md)
+[⬅️ Lab 1](../lab01/README.md) · [🏠 Accueil](../README.md) · [Lab 3 ➡️](../lab03/README.md)
 
 | ⏱️ Durée | 🎯 Objectif |
 | :---: | --- |
@@ -144,4 +144,4 @@ rm -f recu.json recu.txt trust.tmp.json policy.tmp.json
 
 ---
 
-[⬅️ Lab 1](../lab01/README.md) · [🏠 Accueil](../README.md)
+[⬅️ Lab 1](../lab01/README.md) · [🏠 Accueil](../README.md) · [Lab 3 ➡️](../lab03/README.md)
