@@ -77,24 +77,36 @@ sed "s/__BUCKET__/$BUCKET_FICHIERS/g" bucket-policy.json > bucket-policy.tmp.jso
 aws s3api put-bucket-policy --bucket "$BUCKET_FICHIERS" --policy file://bucket-policy.tmp.json
 ```
 
-### 5️⃣ Envoyer deux fois, supprimer, faire revenir
+### 5️⃣ Retrouver un fichier supprimé grâce au versioning
+
+Avec le versioning, S3 ne remplace ni n'efface un fichier : il garde chaque version. On le vérifie en trois temps.
+
+**a. Envoyer deux versions du même fichier.** On modifie une copie entre les deux envois.
 
 ```bash
 cp export.json export.tmp.json
 aws s3 cp export.tmp.json "s3://$BUCKET_FICHIERS/export.json"
 sed -i 's/"done": false/"done": true/' export.tmp.json
 aws s3 cp export.tmp.json "s3://$BUCKET_FICHIERS/export.json"
+```
 
+**b. Supprimer le fichier.** Il disparaît de la liste :
+
+```bash
 aws s3 rm "s3://$BUCKET_FICHIERS/export.json"
 aws s3 ls "s3://$BUCKET_FICHIERS/"
 ```
 
-Le fichier a disparu de la liste : S3 a ajouté un **marqueur de suppression**. Regardez, puis retirez-le :
+Rien n'est effacé : S3 a posé un **marqueur de suppression** par-dessus les deux versions.
 
 ```bash
 aws s3api list-object-versions --bucket "$BUCKET_FICHIERS" --prefix export.json \
   --query "{Versions:Versions[].VersionId,Marqueurs:DeleteMarkers[].VersionId}"
+```
 
+**c. Retirer le marqueur.** La dernière version redevient visible. On récupère l'identifiant du marqueur dans `MARQUEUR`, puis on supprime **le marqueur**, pas le fichier :
+
+```bash
 MARQUEUR=$(aws s3api list-object-versions --bucket "$BUCKET_FICHIERS" --prefix export.json \
   --query "DeleteMarkers[?IsLatest].VersionId | [0]" --output text | tr -d '\r')
 aws s3api delete-object --bucket "$BUCKET_FICHIERS" --key export.json --version-id="$MARQUEUR"
