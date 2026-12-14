@@ -29,7 +29,7 @@ flowchart LR
 | `role.sh`, `trust.json`, `policy.json` | rôle de l'instance |
 | `ids.sh` | retrouve vos identifiants par leur nom |
 | `rattrapage.sh` (et `reseau.sh`) | crée réseau, base et rôle manquants |
-| `supprimer.sh` | supprime instance, base, subnet group et rôle |
+| `supprimer.sh` | à la fin du jour 2 : supprime instance, base, subnet group et rôle |
 
 ## 👣 Étapes
 
@@ -90,6 +90,8 @@ bash role.sh
 ### 4️⃣ Préparer le user data et lancer l'instance
 
 Le user data reçoit l'adresse de la base et l'ARN du secret, jamais le mot de passe.
+
+L'instance installe la **nouvelle version** de TaskBoard ([app/taskboard.py](app/taskboard.py)) : elle communique directement avec la base PostgreSQL, au lieu d'écrire dans un fichier. À l'étape 5, on le teste en ajoutant des tâches.
 
 ```bash
 sed -e "s|__DB_HOST__|$DB_ENDPOINT|" -e "s|__SECRET_ARN__|$SECRET_ARN|" user-data.sh > user-data.tmp.sh
@@ -157,7 +159,7 @@ aws rds describe-db-instances --db-instance-identifier "lab-$PRENOM-db" \
 
 ## 🧹 Nettoyage
 
-**À la fin de ce lab**, terminez seulement l'instance :
+Terminez seulement l'instance :
 
 ```bash
 source ids.sh
@@ -165,17 +167,9 @@ echo $INSTANCE
 aws ec2 terminate-instances --instance-ids "$INSTANCE"
 ```
 
-**À la fin du jour 2**, supprimez la base, le subnet group et le rôle :
-
-> ⚠️ **Attention**
+> 📌 **Important**
 >
-> La base est supprimée **sans sauvegarde** : les tâches sont perdues. Elle est **facturée tant qu'elle existe**, ne l'oubliez pas. Le script demande de taper `oui`.
-
-```bash
-bash supprimer.sh
-```
-
-Lancez ce script **avant** `lab03/supprimer.sh` : le VPC ne peut pas être supprimé tant que la base existe.
+> **Ne supprimez pas la base maintenant** : elle reste en place jusqu'à la fin du jour 2.
 
 ## 🆘 Si ça bloque
 
