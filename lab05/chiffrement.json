@@ -1,0 +1,8 @@
+{
+  "Rules": [
+    {
+      "ApplyServerSideEncryptionByDefault": { "SSEAlgorithm": "aws:kms", "KMSMasterKeyID": "__CLE_ARN__" },
+      "BucketKeyEnabled": true
+    }
+  ]
+}

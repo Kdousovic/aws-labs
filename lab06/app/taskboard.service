@@ -1,0 +1,15 @@
+[Unit]
+Description=TaskBoard (PostgreSQL)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/taskboard.env
+ExecStart=/opt/taskboard-venv/bin/python /opt/aws-labs/lab06/app/taskboard.py
+# Utilisateur sans privilège, autorisé à écouter sur le port 80
+DynamicUser=yes
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -3,3 +3,4 @@ env.sh
 __pycache__/
 *.tmp.json
 recu.*
+*.tmp.sh

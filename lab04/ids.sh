@@ -26,7 +26,7 @@ echo "Tables : $RT_PUBLIC $RT_PRIVEE | SG web=$SG_WEB db=$SG_DB | MON_IP=$MON_IP
 
 # Instance TaskBoard (lab 4), si elle existe
 INSTANCE=$(aws ec2 describe-instances \
-  --filters "Name=tag:Name,Values=lab-$PRENOM-taskboard" "Name=instance-state-name,Values=pending,running" \
+  --filters "Name=tag:Name,Values=lab-$PRENOM-taskboard" "Name=instance-state-name,Values=pending,running,stopping,stopped" \
   --query "Reservations[0].Instances[0].InstanceId" --output text | tr -d '\r')
 IP=$(aws ec2 describe-instances \
   --filters "Name=tag:Name,Values=lab-$PRENOM-taskboard" "Name=instance-state-name,Values=running" \

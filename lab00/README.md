@@ -24,7 +24,8 @@ Installez :
 2. [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
 3. [Python](https://www.python.org/downloads/windows/) (cochez « Add python.exe to PATH »).
 4. [VS Code](https://code.visualstudio.com/), pour lire les README.
-5. boto3, dans Git Bash :
+5. [Plugin Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html) (lab 4).
+6. boto3, dans Git Bash :
 
 ```bash
 python -m pip install boto3
@@ -35,6 +36,7 @@ Contrôle :
 ```bash
 git --version
 aws --version
+session-manager-plugin --version
 python --version
 python -c "import boto3; print(boto3.__version__)"
 ```

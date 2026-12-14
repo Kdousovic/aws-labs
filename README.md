@@ -18,7 +18,9 @@ Fil rouge : **TaskBoard**, une petite application de suivi de tâches.
 | 🖥️ | [**Lab 1** · EC2, trois outils](lab01/README.md) | Console, CLI et boto3 | 35 min |
 | 🔐 | [**Lab 2** · Rôle et policy](lab02/README.md) | Le moindre privilège avec IAM | 35 min |
 | 🌐 | [**Lab 3** · Le VPC de TaskBoard](lab03/README.md) | Réseau public, réseau privé, security groups | 55 min |
-| 🚀 | [**Lab 4** · TaskBoard sur EC2](lab04/README.md) | Déployer l'application avec le user data | 40 min |
+| 🚀 | [**Lab 4** · TaskBoard sur EC2](lab04/README.md) | User data, Session Manager, Patch Manager | 60 min |
+| 🔒 | [**Lab 5** · Bucket sécurisé et secret](lab05/README.md) | S3, KMS, Secrets Manager, rôle d'instance | 45 min |
+| 🗄️ | [**Lab 6** · Base de données dans le VPC](lab06/README.md) | RDS PostgreSQL privé, TLS | 50 min |
 
 ## 📐 Cadre
 
@@ -32,7 +34,7 @@ Fil rouge : **TaskBoard**, une petite application de suivi de tâches.
 
 > 📌 **Important**
 >
-> Données fictives uniquement. Faites le **nettoyage** à la fin de chaque lab (sauf le VPC du lab 3, gardé pour la suite).
+> Données fictives uniquement. Faites le **nettoyage** à la fin de chaque lab (sauf le VPC du lab 3, gardé pour la suite, et la base du lab 6, supprimée à la fin du jour 2).
 
 ## 🚀 Démarrer un terminal
 
@@ -63,6 +65,6 @@ source env.sh
 
 ## 🎓 Prérequis (formateur)
 
-- Droits des participants : EC2, S3, IAM, STS, lecture SSM.
+- Droits des participants : EC2, S3, IAM (dont `iam:PassRole` et `iam:CreateServiceLinkedRole`), STS, lecture SSM, RDS, Secrets Manager, KMS, SSM (Session Manager, Run Command, Patch Manager), `iam:CreateRole`, `iam:CreateInstanceProfile`.
 - Un VPC par défaut en `us-east-1` dans chaque compte (sinon : `lab01/rattrapage.sh`).
 - Communiquer aux participants l'URL de démarrage SSO et la Région d'IAM Identity Center.

@@ -187,6 +187,7 @@ Le script affiche ce qu'il va supprimer et demande de taper `oui`.
 - `InvalidSubnet.Conflict` : le sous-réseau existe déjà, faites `source ids.sh`.
 - `InvalidGroup.Duplicate` : le security group existe déjà, faites `source ids.sh`.
 - `VpcLimitExceeded` ou deux VPC du même nom : un VPC a été créé deux fois. Supprimez le VPC en trop dans la console.
+- `DependencyViolation` avec `supprimer.sh` : la base du lab 6 existe encore, lancez d'abord `lab06/supprimer.sh`.
 - `InvalidPermission.Duplicate` : la règle existe déjà, continuez.
 - `MON_IP` vide : vérifiez la connexion, ou lisez votre IP sur https://checkip.amazonaws.com.
 - Autres cas : voir le [README principal](../README.md#si-ça-bloque-tous-les-labs).
