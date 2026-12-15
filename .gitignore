@@ -4,3 +4,4 @@ __pycache__/
 *.tmp.json
 recu.*
 *.tmp.sh
+*.tmp.yaml

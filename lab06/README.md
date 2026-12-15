@@ -1,6 +1,6 @@
 # 🗄️ Lab 6 · Base de données dans le VPC
 
-[⬅️ Lab 5](../lab05/README.md) · [🏠 Accueil](../README.md)
+[⬅️ Lab 5](../lab05/README.md) · [🏠 Accueil](../README.md) · [Lab 7 ➡️](../lab07/README.md)
 
 | ⏱️ Durée | 🎯 Objectif |
 | :---: | --- |

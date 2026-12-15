@@ -1,0 +1,24 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EcrireDansCeGroupeSeulement",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents",
+        "logs:DescribeLogStreams"
+      ],
+      "Resource": [
+        "arn:aws:logs:us-east-1:__ACCOUNT__:log-group:lab-__PRENOM__-flowlogs",
+        "arn:aws:logs:us-east-1:__ACCOUNT__:log-group:lab-__PRENOM__-flowlogs:*"
+      ]
+    },
+    {
+      "Sid": "ListerLesGroupes",
+      "Effect": "Allow",
+      "Action": "logs:DescribeLogGroups",
+      "Resource": "*"
+    }
+  ]
+}

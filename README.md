@@ -21,6 +21,8 @@ Fil rouge : **TaskBoard**, une petite application de suivi de tâches.
 | 🚀 | [**Lab 4** · TaskBoard sur EC2](lab04/README.md) | User data, Session Manager, rôle d'instance, Patch Manager | 90 min |
 | 🔒 | [**Lab 5** · Bucket sécurisé et secret](lab05/README.md) | S3, KMS, Secrets Manager, rôle d'instance | 45 min |
 | 🗄️ | [**Lab 6** · Base de données dans le VPC](lab06/README.md) | RDS PostgreSQL privé, TLS | 50 min |
+| 🕵️ | [**Lab 7** · Retrouver la panne](lab07/README.md) | ALB, Auto Scaling, CloudWatch Logs, Flow Logs, CloudTrail | 50 min (+ 20) |
+| 🎭 | [**Lab 8** · Un rôle pour un pipeline](lab08/README.md) | CloudFormation, OIDC GitHub, change set, drift | 45 min (+ 20) |
 
 ## 📐 Cadre
 

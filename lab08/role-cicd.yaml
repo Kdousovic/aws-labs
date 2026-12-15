@@ -1,0 +1,97 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Lab 8 - Un role pour un pipeline GitHub Actions, limite au prefixe releases/ d'un seul bucket.
+
+Parameters:
+  Prenom:
+    Type: String
+    Description: Votre prenom, en minuscules, sans accent ni espace
+    AllowedPattern: "^[a-z][a-z0-9-]{1,19}$"
+    ConstraintDescription: 2 a 20 caracteres, minuscules, chiffres et tirets
+  GitHubSub:
+    Type: String
+    Description: Valeur complete du sub du jeton GitHub, par exemple repo:ORGANISATION/DEPOT:ref:refs/heads/main
+    AllowedPattern: "^[^*?]+$"
+    ConstraintDescription: valeur complete requise, sans joker (* ou ?)
+  FournisseurOidcArn:
+    Type: String
+    Default: ""
+    Description: ARN du fournisseur GitHub s'il existe deja dans le compte (un seul par compte). Vide = la pile le cree.
+    AllowedPattern: "^$|^arn:aws:iam::[0-9]{12}:oidc-provider/token\\.actions\\.githubusercontent\\.com$"
+    ConstraintDescription: vide, ou l'ARN du fournisseur token.actions.githubusercontent.com
+
+Conditions:
+  CreerFournisseur: !Equals [!Ref FournisseurOidcArn, ""]
+
+Resources:
+  FournisseurGitHub:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreerFournisseur
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+      Tags:
+        - Key: Name
+          Value: !Sub "lab-${Prenom}-github-oidc"
+
+  Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "lab-${Prenom}-deploy-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      Tags:
+        - Key: Name
+          Value: !Sub "lab-${Prenom}-deploy-${AWS::AccountId}"
+
+  RoleDeploy:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "lab-${Prenom}-deploy"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If [CreerFournisseur, !Ref FournisseurGitHub, !Ref FournisseurOidcArn]
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": !Ref GitHubSub
+      Policies:
+        - PolicyName: deploy-releases
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: LireEtEcrireReleases
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                Resource: !Sub "arn:aws:s3:::lab-${Prenom}-deploy-${AWS::AccountId}/releases/*"
+              - Sid: ListerReleases
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub "arn:aws:s3:::lab-${Prenom}-deploy-${AWS::AccountId}"
+                Condition:
+                  StringLike:
+                    "s3:prefix": "releases/*"
+      Tags:
+        - Key: Name
+          Value: !Sub "lab-${Prenom}-deploy"
+
+Outputs:
+  RoleArn:
+    Description: ARN du role a donner a GitHub Actions (role-to-assume)
+    Value: !GetAtt RoleDeploy.Arn
+  NomBucket:
+    Description: Bucket de deploiement
+    Value: !Ref Bucket
