@@ -67,4 +67,4 @@ source env.sh
 
 - Droits des participants : EC2, S3, IAM (dont `iam:PassRole` et `iam:CreateServiceLinkedRole`), STS, lecture SSM, RDS, Secrets Manager, KMS, SSM (Session Manager, Run Command, Patch Manager), `iam:CreateRole`, `iam:CreateInstanceProfile`.
 - Un VPC par défaut en `us-east-1` dans chaque compte (sinon : `lab01/rattrapage.sh`).
-- Communiquer aux participants l'URL de démarrage SSO et la Région d'IAM Identity Center.
+- Communiquer aux participants l'URL de démarrage SSO (Région d'IAM Identity Center : `us-east-1`).

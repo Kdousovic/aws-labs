@@ -53,7 +53,7 @@ aws configure sso
 | --- | --- |
 | SSO session name | `lab` |
 | SSO start URL | fournie par le formateur |
-| SSO region | fournie par le formateur |
+| SSO region | `us-east-1` |
 | SSO registration scopes | Entrée (valeur par défaut) |
 | Compte et rôle | ceux de la formation (après la page du navigateur) |
 | Default client Region | `us-east-1` |
