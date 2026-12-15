@@ -44,7 +44,7 @@ fi
 # 3. Launch template, Flow Logs, alarme, sujet SNS
 if [ "$LT_ID" != None ]; then aws ec2 delete-launch-template --launch-template-id "$LT_ID" >/dev/null; fi
 if [ "$FLOW_LOG_ID" != None ]; then aws ec2 delete-flow-logs --flow-log-ids "$FLOW_LOG_ID" >/dev/null; fi
-aws cloudwatch delete-alarms --alarm-names "$ALARME"
+aws cloudwatch delete-alarms --alarm-names "$ALARME" || true   # absente sans l'étape facultative
 aws sns delete-topic --topic-arn "$TOPIC_ARN"
 
 # 4. Journaux (après les instances, sinon l'agent recrée le groupe)

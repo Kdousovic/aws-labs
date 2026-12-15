@@ -1,4 +1,4 @@
-# Dernier recours : remet l'environnement du lab 7 en état sain (pannes de base et panne 3).
+# Dernier recours : remet l'environnement du lab 7 en état sain (panne de base et panne bonus).
 # Lancer avec : bash corriger.sh   (après source ../env.sh)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -15,6 +15,7 @@ if ! sortie=$(aws ec2 authorize-security-group-ingress --group-id "$SG_APP" --pr
   grep -q InvalidPermission.Duplicate <<< "$sortie" || { echo "$sortie" >&2; exit 1; }
 fi
 
+# Chemin du health check
 aws elbv2 modify-target-group --target-group-arn "$TG_ARN" --health-check-path /health >/dev/null
 
 # Remplacement des instances actif, application démarrée (sans effet si elle tourne déjà)

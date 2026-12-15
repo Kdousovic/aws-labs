@@ -1,7 +1,7 @@
 # Facultatif : arrête l'application sur UNE instance avec Run Command. Elle n'affiche pas laquelle.
 # Le groupe Auto Scaling doit d'abord avoir le remplacement suspendu, sinon il termine l'instance
 # et la panne disparaît (voir le README).
-# Lancer avec : bash panne3.sh   (après source ../env.sh)
+# Lancer avec : bash panne2.sh   (après source ../env.sh)
 set -euo pipefail
 cd "$(dirname "$0")"
 source ids.sh >/dev/null
@@ -30,4 +30,4 @@ fi
 aws ssm send-command --document-name AWS-RunShellScript --instance-ids "$cible" \
   --parameters '{"commands":["systemctl stop taskboard"]}' >/dev/null
 
-echo "Panne 3 lancée. Attendez 1 minute avant de constater."
+echo "Panne 2 lancée. Attendez 1 minute avant de constater."

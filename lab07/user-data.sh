@@ -13,9 +13,8 @@ mkdir -p /etc/systemd/system/taskboard.service.d
 cat > /etc/systemd/system/taskboard.service.d/journal.conf <<'CONF'
 [Service]
 Environment=PYTHONUNBUFFERED=1
-LogsDirectory=taskboard
-StandardOutput=append:/var/log/taskboard/app.log
-StandardError=append:/var/log/taskboard/app.log
+StandardOutput=append:/var/log/taskboard.log
+StandardError=append:/var/log/taskboard.log
 CONF
 
 systemctl daemon-reload
@@ -30,7 +29,7 @@ cat > /opt/aws/amazon-cloudwatch-agent/etc/taskboard.json <<'CONF'
       "files": {
         "collect_list": [
           {
-            "file_path": "/var/log/taskboard/app.log",
+            "file_path": "/var/log/taskboard.log",
             "log_group_name": "lab-__PRENOM__-taskboard",
             "log_stream_name": "{instance_id}"
           }

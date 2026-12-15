@@ -3,6 +3,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Corriger d'abord : avec une panne active, preparer.sh attendrait des cibles saines sans jamais les voir.
+# Sans environnement existant, corriger.sh échoue sans conséquence.
+bash corriger.sh >/dev/null 2>&1 || true
 bash preparer.sh
-bash corriger.sh
 echo "Prêt. Faites maintenant : source ids.sh"
