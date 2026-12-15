@@ -4,7 +4,7 @@
 
 | ⏱️ Durée | 🎯 Objectif |
 | :---: | --- |
-| 60 min | Déployer TaskBoard, puis administrer l'instance avec Session Manager et Patch Manager |
+| 90 min | Déployer TaskBoard, puis administrer l'instance sans SSH : Session Manager, rôle d'instance, audit et Patch Manager |
 
 ```mermaid
 flowchart LR
@@ -166,7 +166,87 @@ aws ec2 describe-security-groups --group-ids "$SG_WEB" \
   --query "SecurityGroups[0].IpPermissions[].FromPort" --output text
 ```
 
-### 7️⃣ Patch Manager : analyser (Scan)
+### 7️⃣ Atteindre TaskBoard par redirection de port
+
+Session Manager peut aussi relier un port de **votre poste** à un port de l'instance, sans règle sur le port 80 et sans votre adresse IP.
+
+```bash
+aws ssm start-session --target "$INSTANCE" \
+  --document-name AWS-StartPortForwardingSession \
+  --parameters "portNumber=80,localPortNumber=8080"
+```
+
+| Paramètre | Rôle |
+| --- | --- |
+| `AWS-StartPortForwardingSession` | document AWS qui crée le tunnel |
+| `portNumber=80` | port **sur l'instance** (TaskBoard) |
+| `localPortNumber=8080` | port **sur votre poste** |
+
+La commande reste ouverte tant que le tunnel existe. Ouvrez un **second** Git Bash, puis :
+
+```bash
+source env.sh
+cd lab04
+curl http://localhost:8080/health
+curl http://localhost:8080/api/tasks
+```
+
+Essayez aussi `http://localhost:8080/` dans le navigateur. Fermez le tunnel avec `Ctrl+C` dans le premier terminal.
+
+> 💡 **Astuce**
+>
+> Pour constater que le tunnel n'utilise pas le security group, retirez la règle du port 80 (boucle de l'étape 4️⃣) : `localhost:8080` répond toujours. Remettez ensuite la règle.
+
+### 8️⃣ Voir quelle identité l'instance utilise
+
+Votre application n'a besoin d'aucune clé : l'instance reçoit des **identifiants temporaires** de son rôle, et la CLI les utilise automatiquement. Rouvrez une session :
+
+```bash
+aws ssm start-session --target "$INSTANCE"
+```
+
+Dans la session, demandez qui vous êtes :
+
+```bash
+aws sts get-caller-identity --region us-east-1
+exit
+```
+
+L'`Arn` contient `assumed-role/lab-<prenom>-ssm/i-...` : l'instance agit avec le rôle, pas avec un utilisateur. Aucune clé n'est stockée sur l'instance et les identifiants se renouvellent seuls.
+
+### 9️⃣ Auditer les sessions et exécuter sans session
+
+Chaque `StartSession` est enregistré par **CloudTrail**. Retrouvez les vôtres :
+
+```bash
+aws cloudtrail lookup-events \
+  --lookup-attributes AttributeKey=EventName,AttributeValue=StartSession \
+  --max-results 5 \
+  --query "Events[].[EventTime,Username,EventName]" --output table
+```
+
+> ℹ️ **À noter**
+>
+> CloudTrail met jusqu'à 15 minutes à afficher un événement. Si la liste est vide, continuez et revenez-y plus tard.
+
+*Run Command* exécute une commande sur l'instance **sans ouvrir de session**. Redémarrez TaskBoard :
+
+```bash
+CMD=$(aws ssm send-command --instance-ids "$INSTANCE" --document-name AWS-RunShellScript \
+  --parameters 'commands=["systemctl restart taskboard","systemctl is-active taskboard"]' \
+  --query Command.CommandId --output text | tr -d '\r')
+
+aws ssm get-command-invocation --command-id "$CMD" --instance-id "$INSTANCE" \
+  --query "[Status,StandardOutputContent]" --output text
+```
+
+Relancez la seconde commande jusqu'à `Success` : la sortie doit contenir `active`. Vérifiez que la page répond encore :
+
+```bash
+curl "http://$IP/health"
+```
+
+### 🔟 Patch Manager : analyser (Scan)
 
 `Scan` compare les paquets de l'instance à la *patch baseline* (la liste des correctifs approuvés), sans rien installer.
 
@@ -198,7 +278,7 @@ aws ssm describe-instance-patch-states --instance-ids "$INSTANCE" \
 >
 > `Manquants = 0` est un résultat normal. Amazon Linux 2023 reste sur la version des dépôts de son AMI, et l'AMI utilisée ici est la plus récente.
 
-### 8️⃣ Patch Manager : installer (Install)
+### 1️⃣1️⃣ Patch Manager : installer (Install)
 
 `Install` installe les correctifs manquants et peut redémarrer l'instance.
 
@@ -210,7 +290,7 @@ aws ssm list-command-invocations --command-id "$CMD" \
   --query "CommandInvocations[0].Status" --output text
 ```
 
-Après `Success`, relisez la conformité (commande de l'étape 7) : `Operation` vaut maintenant `Install`. Dans la console : **Systems Manager > Patch Manager**.
+Après `Success`, relisez la conformité (commande de l'étape 🔟) : `Operation` vaut maintenant `Install`. Dans la console : **Systems Manager > Patch Manager**.
 
 ## 🔍 Vérification
 
@@ -219,7 +299,7 @@ curl "http://$IP/health"
 curl "http://$IP/api/tasks"
 ```
 
-> ✅ **Réussi si :** la page TaskBoard répond, un shell s'ouvre sans SSH et le rapport de conformité est lisible (même sans correctif manquant).
+> ✅ **Réussi si :** la page TaskBoard répond, un shell s'ouvre sans SSH, TaskBoard est joignable par `localhost:8080`, et le rapport de conformité est lisible (même sans correctif manquant).
 
 ## 🧹 Nettoyage
 
@@ -258,6 +338,13 @@ aws ec2 get-console-output --instance-id "$INSTANCE" --latest --query Output --o
 - `TargetNotConnected` : l'instance est arrêtée ou pas encore `Online`.
 - `Invalid IAM Instance Profile name` : attendez 15 secondes, relancez `run-instances`.
 - `AccessDenied` sur `ssm` ou `iam` : droits manquants, voyez le formateur.
+
+**Redirection et audit**
+
+- `curl: (7)` sur `localhost:8080` : le tunnel n'est pas ouvert, ou le premier terminal a été fermé.
+- `Address already in use` : le port est pris, utilisez `localPortNumber=8081`.
+- Liste CloudTrail vide : attendez 15 minutes. `AccessDenied` : droit `cloudtrail:LookupEvents` manquant, voyez le formateur.
+- `get-command-invocation` renvoie `InvocationDoesNotExist` : relancez-la quelques secondes plus tard.
 
 **Autres cas**
 

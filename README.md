@@ -18,7 +18,7 @@ Fil rouge : **TaskBoard**, une petite application de suivi de tâches.
 | 🖥️ | [**Lab 1** · EC2, trois outils](lab01/README.md) | Console, CLI et boto3 | 35 min |
 | 🔐 | [**Lab 2** · Rôle et policy](lab02/README.md) | Le moindre privilège avec IAM | 35 min |
 | 🌐 | [**Lab 3** · Le VPC de TaskBoard](lab03/README.md) | Réseau public, réseau privé, security groups | 55 min |
-| 🚀 | [**Lab 4** · TaskBoard sur EC2](lab04/README.md) | User data, Session Manager, Patch Manager | 60 min |
+| 🚀 | [**Lab 4** · TaskBoard sur EC2](lab04/README.md) | User data, Session Manager, rôle d'instance, Patch Manager | 90 min |
 | 🔒 | [**Lab 5** · Bucket sécurisé et secret](lab05/README.md) | S3, KMS, Secrets Manager, rôle d'instance | 45 min |
 | 🗄️ | [**Lab 6** · Base de données dans le VPC](lab06/README.md) | RDS PostgreSQL privé, TLS | 50 min |
 
@@ -65,6 +65,6 @@ source env.sh
 
 ## 🎓 Prérequis (formateur)
 
-- Droits des participants : EC2, S3, IAM (dont `iam:PassRole` et `iam:CreateServiceLinkedRole`), STS, lecture SSM, RDS, Secrets Manager, KMS, SSM (Session Manager, Run Command, Patch Manager), `iam:CreateRole`, `iam:CreateInstanceProfile`.
+- Droits des participants : EC2, S3, IAM (dont `iam:PassRole` et `iam:CreateServiceLinkedRole`), STS, lecture SSM, RDS, Secrets Manager, KMS, SSM (Session Manager, Run Command, Patch Manager), CloudTrail (`cloudtrail:LookupEvents`), `iam:CreateRole`, `iam:CreateInstanceProfile`.
 - Un VPC par défaut en `us-east-1` dans chaque compte (sinon : `lab01/rattrapage.sh`).
 - Communiquer aux participants l'URL de démarrage SSO (Région d'IAM Identity Center : `us-east-1`).
