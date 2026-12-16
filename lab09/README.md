@@ -253,7 +253,14 @@ Le script supprime les ressources de l'étape 🔟, fait `kubectl delete -f task
 - La page ne répond pas : attendez 5 minutes. Si votre IP a changé : `source ids.sh`, puis relancez la commande `envsubst` de l'étape 6.
 - En retard : `bash rattrapage.sh`.
 
-**Pas de Docker sur le poste** : installez le [plugin Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html), lancez `bash docker-ec2.sh`, ouvrez la session affichée, puis dans l'instance (remplacez `<prenom>`) :
+**Pas de Docker sur le poste** : installez le [plugin Session Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-install-plugin.html), puis créez le repository depuis votre poste (l'instance n'en a pas le droit), lancez l'instance et ouvrez la session affichée :
+
+```bash
+aws ecr create-repository --repository-name "$REPO" --image-scanning-configuration scanOnPush=true
+bash docker-ec2.sh
+```
+
+Dans l'instance (remplacez `<prenom>` ; si le dossier n'existe pas encore, attendez 1 minute) :
 
 ```bash
 cd /opt/aws-labs/lab09
@@ -262,7 +269,6 @@ REGISTRE=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us
 sudo docker build -t "$REGISTRE/$REPO:v1" .
 sudo docker run -d --name taskboard -p 8080:80 "$REGISTRE/$REPO:v1"
 sleep 3; curl http://localhost:8080/health
-aws ecr create-repository --region us-east-1 --repository-name "$REPO" --image-scanning-configuration scanOnPush=true
 aws ecr get-login-password --region us-east-1 | sudo docker login --username AWS --password-stdin "$REGISTRE"
 sudo docker push "$REGISTRE/$REPO:v1"
 exit
