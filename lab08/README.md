@@ -203,7 +203,7 @@ Lisez : l'état de la pile (`DRIFTED`), la ressource en écart (`RoleDeploy`, `M
 Remplacez la première ligne par le dossier de **votre** dépôt cloné :
 
 ```bash
-DEPOT="$HOME/Desktop/mon-depot"
+DEPOT="$(cygpath -m "$HOME/desktop/mon-depot")"   # chemin lisible par git.exe
 mkdir -p "$DEPOT/.github/workflows"
 sed -e "s/<ACCOUNT>/$ACCOUNT/g" -e "s/<prenom>/$PRENOM/g" workflow-exemple.yml > "$DEPOT/.github/workflows/deploy.yml"
 git -C "$DEPOT" add .github/workflows/deploy.yml
