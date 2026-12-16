@@ -4,6 +4,15 @@ set -euo pipefail
 cd "$(dirname "$0")"
 source ids.sh
 
+# Identifiants utiles seulement pour recréer le réseau (fonction chercher : ids.sh)
+SUBNET_PRIV_A=$(chercher describe-subnets "Subnets[0].SubnetId" "lab-$PRENOM-private-1a")
+SUBNET_PRIV_B=$(chercher describe-subnets "Subnets[0].SubnetId" "lab-$PRENOM-private-1b")
+IGW=$(chercher describe-internet-gateways "InternetGateways[0].InternetGatewayId" "lab-$PRENOM-igw")
+RT_PUBLIC=$(chercher describe-route-tables "RouteTables[0].RouteTableId" "lab-$PRENOM-rt-public")
+RT_PRIVEE=$(chercher describe-route-tables "RouteTables[0].RouteTableId" "lab-$PRENOM-rt-private")
+SG_WEB=$(chercher describe-security-groups "SecurityGroups[0].GroupId" "lab-$PRENOM-web")
+SG_DB=$(chercher describe-security-groups "SecurityGroups[0].GroupId" "lab-$PRENOM-db")
+
 if [ -z "$MON_IP" ]; then echo "IP publique introuvable." >&2; exit 1; fi
 
 tags() { echo "ResourceType=$1,Tags=[{Key=Name,Value=lab-$PRENOM-$2}]"; }

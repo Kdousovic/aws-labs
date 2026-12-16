@@ -16,20 +16,11 @@ lire_ou_none() {  # lire_ou_none <commande aws et --query> ; texte, ou None si l
 VPC=$(chercher describe-vpcs "Vpcs[0].VpcId" "lab-$PRENOM-vpc")
 SUBNET_PUB_A=$(chercher describe-subnets "Subnets[0].SubnetId" "lab-$PRENOM-public-1a")
 SUBNET_PUB_B=$(chercher describe-subnets "Subnets[0].SubnetId" "lab-$PRENOM-public-1b")
-SUBNET_PRIV_A=$(chercher describe-subnets "Subnets[0].SubnetId" "lab-$PRENOM-private-1a")
-SUBNET_PRIV_B=$(chercher describe-subnets "Subnets[0].SubnetId" "lab-$PRENOM-private-1b")
-IGW=$(chercher describe-internet-gateways "InternetGateways[0].InternetGatewayId" "lab-$PRENOM-igw")
-RT_PUBLIC=$(chercher describe-route-tables "RouteTables[0].RouteTableId" "lab-$PRENOM-rt-public")
-RT_PRIVEE=$(chercher describe-route-tables "RouteTables[0].RouteTableId" "lab-$PRENOM-rt-private")
-SG_WEB=$(chercher describe-security-groups "SecurityGroups[0].GroupId" "lab-$PRENOM-web")
-SG_DB=$(chercher describe-security-groups "SecurityGroups[0].GroupId" "lab-$PRENOM-db")
 
 # Votre adresse IP publique actuelle
 MON_IP=$(curl -s https://checkip.amazonaws.com | tr -d '\r')
 
-echo "VPC=$VPC IGW=$IGW"
-echo "Publics : $SUBNET_PUB_A $SUBNET_PUB_B | Privés : $SUBNET_PRIV_A $SUBNET_PRIV_B"
-echo "Tables : $RT_PUBLIC $RT_PRIVEE | SG web=$SG_WEB db=$SG_DB | MON_IP=$MON_IP"
+echo "VPC=$VPC SUBNET_PUB_A=$SUBNET_PUB_A SUBNET_PUB_B=$SUBNET_PUB_B MON_IP=$MON_IP"
 
 # Noms du lab 7
 ALB_NOM="lab-$PRENOM-alb"
