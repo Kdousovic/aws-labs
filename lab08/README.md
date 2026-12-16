@@ -138,17 +138,7 @@ simuler s3:AbortMultipartUpload "arn:aws:s3:::$BUCKET_DEPLOY/releases/app-1.zip"
 
 Le dernier test de l'étape 3 donnait `implicitDeny` pour cette action : elle est maintenant `allowed`.
 
-### 5️⃣ ⌨️ CLI : supprimer la pile
-
-```bash
-bash supprimer.sh
-```
-
-Le script demande confirmation, vide le bucket (une pile ne supprime pas un bucket plein), puis supprime la pile : le rôle, le bucket et, **si la pile l'a créé**, le fournisseur OIDC.
-
 ## 🔍 Vérification
-
-Avant de supprimer la pile (étape 5), ou après `bash rattrapage.sh` :
 
 ```bash
 source ids.sh
@@ -158,6 +148,14 @@ simuler s3:DeleteObject "arn:aws:s3:::$BUCKET_DEPLOY/releases/app-1.zip"
 ```
 
 > ✅ **Réussi si :** le rôle écrit dans `releases/` et rien d'autre.
+
+### 5️⃣ ⌨️ CLI : supprimer la pile
+
+```bash
+bash supprimer.sh
+```
+
+Le script demande confirmation, vide le bucket (une pile ne supprime pas un bucket plein), puis supprime la pile : le rôle, le bucket et, **si la pile l'a créé**, le fournisseur OIDC.
 
 ## 🚀 Pour aller plus loin (facultatif, ~20 min)
 
