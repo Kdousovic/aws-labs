@@ -41,18 +41,7 @@ source ids.sh
 
 ## 👣 Étapes
 
-### 1️⃣ 🖱️ Console : lire le modèle
-
-**CloudFormation > Infrastructure Composer** (appelé *Application Composer* dans les anciennes versions de la console) > créer un projet, **importer** `role-cicd.yaml`, puis passez de la vue **Canvas** à la vue **Template**. Parcourez aussi le fichier dans votre éditeur.
-
-Répondez :
-
-1. Quelles ressources le modèle crée-t-il ?
-2. Quelle ressource n'est créée que sous **condition**, et pourquoi (un seul fournisseur par compte) ?
-3. Dans `AssumeRolePolicyDocument` : quelles deux clés sont comparées, et avec quel opérateur ? Pourquoi **pas de joker** ?
-4. Dans `Policies` : sur quelles ressources chaque action s'applique-t-elle ? Que limite la condition `s3:prefix` ?
-
-### 2️⃣ ⌨️ CLI : valider, puis déployer
+### 1️⃣ ⌨️ CLI : valider, puis déployer
 
 ```bash
 aws cloudformation validate-template --template-body file://role-cicd.yaml \
@@ -63,8 +52,7 @@ aws cloudformation validate-template --template-body file://role-cicd.yaml \
 
 ```bash
 aws cloudformation deploy --template-file role-cicd.yaml --stack-name "$STACK" \
-  --capabilities CAPABILITY_NAMED_IAM --parameter-overrides "${PARAMS[@]}" \
-  --tags "Name=$STACK"
+  --capabilities CAPABILITY_NAMED_IAM --parameter-overrides "${PARAMS[@]}"
 ```
 
 | Partie | Rôle |
@@ -77,9 +65,9 @@ Sans la capability, la commande échoue : c'est volontaire.
 
 > 💡 **Astuce**
 >
-> `deploy` bloque le terminal pendant environ une minute. Passez tout de suite à l'étape 3 dans le navigateur.
+> `deploy` bloque le terminal pendant environ une minute. Passez tout de suite à l'étape 2 dans le navigateur.
 
-### 3️⃣ 🖱️ Console : les événements de la pile et les sorties
+### 2️⃣ 🖱️ Console : les événements de la pile et les sorties
 
 **CloudFormation > Stacks > `lab-<prenom>-cicd`**.
 
@@ -87,7 +75,7 @@ Sans la capability, la commande échoue : c'est volontaire.
 - Onglet **Resources** : les identifiants physiques créés.
 - Onglet **Outputs** : `RoleArn` et `NomBucket`. C'est ce `RoleArn` que GitHub recevrait dans `role-to-assume`.
 
-### 4️⃣ ⌨️ CLI : tester le rôle sans l'utiliser
+### 3️⃣ ⌨️ CLI : tester le rôle sans l'utiliser
 
 `simulate-principal-policy` demande à IAM ce qu'il **déciderait**, sans rien exécuter. Il évalue les policies de **droits** du rôle, pas sa politique de confiance.
 
@@ -118,7 +106,7 @@ simuler s3:ListBucket "arn:aws:s3:::$BUCKET_DEPLOY" \
 
 Attendu : `allowed` pour `releases/`, `implicitDeny` pour `config/`.
 
-### 5️⃣ ⌨️ CLI + 🖱️ Console : modifier le modèle avec un change set
+### 4️⃣ ⌨️ CLI + 🖱️ Console : modifier le modèle avec un change set
 
 Un *change set* montre ce que CloudFormation **ferait**, avant de le faire. Copiez le modèle et ajoutez un droit : l'annulation d'un envoi fractionné (`s3:AbortMultipartUpload`), utile pour les gros fichiers.
 
@@ -148,9 +136,9 @@ aws cloudformation wait stack-update-complete --stack-name "$STACK"
 simuler s3:AbortMultipartUpload "arn:aws:s3:::$BUCKET_DEPLOY/releases/app-1.zip"
 ```
 
-Le dernier test de l'étape 4 donnait `implicitDeny` pour cette action : elle est maintenant `allowed`.
+Le dernier test de l'étape 3 donnait `implicitDeny` pour cette action : elle est maintenant `allowed`.
 
-### 6️⃣ ⌨️ CLI : supprimer la pile
+### 5️⃣ ⌨️ CLI : supprimer la pile
 
 ```bash
 bash supprimer.sh
@@ -160,7 +148,7 @@ Le script demande confirmation, vide le bucket (une pile ne supprime pas un buck
 
 ## 🔍 Vérification
 
-Avant de supprimer la pile (étape 6), ou après `bash rattrapage.sh` :
+Avant de supprimer la pile (étape 5), ou après `bash rattrapage.sh` :
 
 ```bash
 source ids.sh
@@ -173,11 +161,11 @@ simuler s3:DeleteObject "arn:aws:s3:::$BUCKET_DEPLOY/releases/app-1.zip"
 
 ## 🚀 Pour aller plus loin (facultatif, ~20 min)
 
-Sans nouveau droit ni ressource facturée à l'heure. Vous pratiquez ici la **dérive** (*drift*) et la **lecture d'un change set**.
+Sans nouveau droit ni ressource facturée à l'heure. Vous pratiquez ici la **dérive** (*drift*).
 
 > 📌 **Important**
 >
-> La pile a été supprimée à l'étape 6. Recréez-la à l'état de départ (1 minute) :
+> La pile a été supprimée à l'étape 5. Recréez-la à l'état de départ (1 minute) :
 >
 > ```bash
 > bash rattrapage.sh
@@ -204,89 +192,51 @@ Lisez : l'état de la pile (`DRIFTED`), la ressource en écart (`RoleDeploy`, `M
 >
 > Relancer `deploy` avec le **même** modèle ne corrige pas une dérive : CloudFormation ne voit aucun changement à appliquer. Retirez `s3:DeleteObject` dans IAM, relancez **Detect drift** : la pile redevient `IN_SYNC`.
 
-### C. ⌨️ CLI : un Output et une Condition, puis relire le change set
+> ✅ **Réussi si :** la dérive est détectée et expliquée.
 
-Repartez du modèle de départ :
+### C. Facultatif (compte GitHub) : utiliser le rôle pour de vrai
 
-```bash
-cp role-cicd.yaml role-cicd.tmp.yaml
-```
+**But :** un workflow GitHub dépose un fichier dans `releases/`, sans aucune clé AWS. La pile doit exister (voir le début de cette partie).
 
-Puis modifiez `role-cicd.tmp.yaml` :
+**1. Ajouter le workflow dans votre dépôt GitHub** (⌨️, depuis `lab08`)
 
-1. Sous `Parameters`, après `FournisseurOidcArn` :
-
-```yaml
-  CreerBucket:
-    Type: String
-    Default: "oui"
-    AllowedValues: ["oui", "non"]
-```
-
-2. Sous `Conditions` :
-
-```yaml
-  AvecBucket: !Equals [!Ref CreerBucket, "oui"]
-```
-
-3. Dans la ressource `Bucket`, juste sous `Type: AWS::S3::Bucket` : `Condition: AvecBucket`
-4. Dans `Outputs`, ajoutez `Condition: AvecBucket` sous `NomBucket:` (une sortie ne peut pas référencer un bucket qui n'existe pas), puis un nouvel Output :
-
-```yaml
-  SubAutorise:
-    Description: Seul sub accepte par le role
-    Value: !Ref GitHubSub
-```
-
-Contrôlez, puis créez un change set qui demande de **ne pas** créer le bucket :
+Remplacez la première ligne par le dossier de **votre** dépôt cloné :
 
 ```bash
-aws cloudformation validate-template --template-body file://role-cicd.tmp.yaml --query "Parameters[].ParameterKey" --output text
-aws cloudformation deploy --template-file role-cicd.tmp.yaml --stack-name "$STACK" \
-  --capabilities CAPABILITY_NAMED_IAM --parameter-overrides "${PARAMS[@]}" CreerBucket=non --no-execute-changeset
+DEPOT="$HOME/Desktop/mon-depot"
+mkdir -p "$DEPOT/.github/workflows"
+sed -e "s/<ACCOUNT>/$ACCOUNT/g" -e "s/<prenom>/$PRENOM/g" workflow-exemple.yml > "$DEPOT/.github/workflows/deploy.yml"
+git -C "$DEPOT" add .github/workflows/deploy.yml
+git -C "$DEPOT" commit -m "Ajoute le workflow deploy"
+git -C "$DEPOT" push
 ```
 
-🖱️ **Console** : **Change sets**, ouvrez-le. Quelle ressource porte l'action `Remove` ? Que perdriez-vous si le bucket contenait des versions de la release ? Voilà pourquoi on **relit** un change set avant de l'exécuter.
+Le `sed` remplit votre numéro de compte et votre prénom. Poussez sur la branche `main`.
 
-Exécutez-le (le bucket est vide) :
+**2. Lancer une première fois**
 
-```bash
-CS=$(aws cloudformation list-change-sets --stack-name "$STACK" \
-  --query "Summaries[?ExecutionStatus=='AVAILABLE'].ChangeSetId | [0]" --output text | tr -d '\r')
-aws cloudformation execute-change-set --change-set-name "$CS"
-aws cloudformation wait stack-update-complete --stack-name "$STACK"
-```
+Sur GitHub : **Actions > deploy > Run workflow**. Il est **normal que ça échoue** à l'étape AWS : le rôle attend encore le `sub` d'exemple.
 
-Lisez l'onglet **Outputs** de la pile : `SubAutorise` est apparu, `NomBucket` a disparu. Rétablissez le bucket :
+**3. Lire votre `sub`**
 
-```bash
-aws cloudformation deploy --template-file role-cicd.tmp.yaml --stack-name "$STACK" \
-  --capabilities CAPABILITY_NAMED_IAM --parameter-overrides "${PARAMS[@]}" CreerBucket=oui
-```
+Dans le journal, ouvrez l'étape **Lire les revendications du jeton** et copiez la ligne `sub = ...`. Ne la tapez pas à la main : pour les dépôts créés après le 15/07/2026, elle contient des identifiants numériques.
 
-Le dernier `deploy` recrée le bucket (`Add`).
-
-> ✅ **Réussi si :** la dérive est détectée et expliquée, et le change set relu.
-
-### D. Facultatif (compte GitHub) : un vrai workflow
-
-Si vous avez un dépôt GitHub, copiez [workflow-exemple.yml](workflow-exemple.yml) dans `.github/workflows/deploy.yml`, remplacez `<ACCOUNT>` et `<prenom>`, et lancez-le (**Actions > deploy > Run workflow**). Il utilise `aws-actions/configure-aws-credentials` et la permission `id-token: write` : sans elle, GitHub ne délivre pas de jeton.
-
-**Lire la valeur exacte du `sub`.** Pour un dépôt ordinaire, le `sub` vaut `repo:ORG/DEPOT:ref:refs/heads/BRANCHE` (ou `repo:ORG/DEPOT:environment:NOM`, ou `repo:ORG/DEPOT:pull_request`). Mais **les dépôts créés après le 15/07/2026 ont un `sub` qui contient des identifiants numériques** : ne le reconstituez pas de mémoire, **lisez-le** :
-
-1. Le premier pas du workflow d'exemple (*Lire les revendications du jeton*) affiche `sub`, `aud`, `repository_id`… Le `sub` n'est pas un secret, le jeton lui-même l'est : ne l'affichez jamais.
-2. Avec la CLI `gh`, la configuration du `sub` du dépôt : `gh api repos/ORG/DEPOT/actions/oidc/customization/sub`.
-
-Copiez la valeur **telle quelle**, puis mettez la pile à jour :
+**4. Donner ce `sub` au rôle** (⌨️, dans `lab08`)
 
 ```bash
-export GITHUB_SUB='<valeur lue dans le journal du workflow>'
+export GITHUB_SUB='<valeur copiée>'
 source ids.sh
 aws cloudformation deploy --template-file role-cicd.yaml --stack-name "$STACK" \
   --capabilities CAPABILITY_NAMED_IAM --parameter-overrides "${PARAMS[@]}"
 ```
 
-Une erreur `Not authorized to perform sts:AssumeRoleWithWebIdentity` veut presque toujours dire : le `sub` (ou l'`aud`) du jeton n'est pas **exactement** celui du modèle.
+**5. Relancer le workflow, puis vérifier**
+
+```bash
+aws s3 ls "s3://$BUCKET_DEPLOY/releases/"
+```
+
+> ✅ **Réussi si :** le workflow est vert et `release.txt` apparaît dans `releases/`.
 
 ## 🧹 Nettoyage
 
@@ -296,7 +246,7 @@ bash supprimer.sh
 
 > 📌 **Important**
 >
-> Si le fournisseur OIDC existait avant la pile, il est conservé. Supprimez aussi le projet importé dans Infrastructure Composer s'il a été sauvegardé. Rien dans ce lab n'est facturé à l'heure.
+> Si le fournisseur OIDC existait avant la pile, il est conservé. Rien dans ce lab n'est facturé à l'heure.
 
 ## 🆘 Si ça bloque
 

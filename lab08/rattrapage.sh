@@ -1,5 +1,5 @@
 # Déploie la pile du lab 8 avec le modèle de départ si elle manque. Relançable sans risque.
-# Attention : sur une pile déjà modifiée (étape 6 ou facultatif), elle la ramène au modèle de départ.
+# Attention : sur une pile déjà modifiée (étape 5 ou facultatif), elle la ramène au modèle de départ.
 # Lancer avec : bash rattrapage.sh   (après source ../env.sh)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -13,7 +13,6 @@ if [ "$STACK_ETAT" = ROLLBACK_COMPLETE ]; then
 fi
 
 aws cloudformation deploy --template-file role-cicd.yaml --stack-name "$STACK" \
-  --capabilities CAPABILITY_NAMED_IAM --parameter-overrides "${PARAMS[@]}" \
-  --tags "Name=$STACK" --no-fail-on-empty-changeset
+  --capabilities CAPABILITY_NAMED_IAM --parameter-overrides "${PARAMS[@]}" --no-fail-on-empty-changeset
 
 echo "Prêt. Faites maintenant : source ids.sh"
