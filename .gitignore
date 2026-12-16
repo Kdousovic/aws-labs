@@ -5,3 +5,4 @@ __pycache__/
 recu.*
 *.tmp.sh
 *.tmp.yaml
+*.zip

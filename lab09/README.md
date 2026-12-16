@@ -1,6 +1,6 @@
 # 🚢 Lab 9 · De l'image Docker à EKS
 
-[⬅️ Lab 8](../lab08/README.md) · [🏠 Accueil](../README.md)
+[⬅️ Lab 8](../lab08/README.md) · [🏠 Accueil](../README.md) · [Lab 10 ➡️](../lab10/README.md)
 
 | ⏱️ Durée | 🎯 Objectif |
 | :---: | --- |
@@ -278,4 +278,4 @@ Reprenez ensuite à l'étape 4 sur votre poste.
 
 ---
 
-[⬅️ Lab 8](../lab08/README.md) · [🏠 Accueil](../README.md)
+[⬅️ Lab 8](../lab08/README.md) · [🏠 Accueil](../README.md) · [Lab 10 ➡️](../lab10/README.md)
