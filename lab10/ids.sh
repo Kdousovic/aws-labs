@@ -11,6 +11,7 @@ lire_ou_none() {  # lire_ou_none <commande aws et --query> ; texte, ou None si a
 # Nom déjà pris par un autre compte : export BUCKET_TASKS="lab-$PRENOM-tasks-$ACCOUNT" avant de charger
 BUCKET_TASKS="${BUCKET_TASKS:-lab-$PRENOM-tasks}"
 FONCTION="lab-$PRENOM-taskboard"
+FONCTION_ARN="arn:aws:lambda:$AWS_REGION:$ACCOUNT:function:$FONCTION"
 ROLE_NOM="lab-$PRENOM-lambda-role"
 ROLE_LAMBDA_ARN="arn:aws:iam::$ACCOUNT:role/$ROLE_NOM"
 API_NOM="lab-$PRENOM-api"

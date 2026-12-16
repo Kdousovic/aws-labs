@@ -23,6 +23,10 @@ flowchart LR
 | **S3** | garde les tâches, car la fonction ne garde rien |
 | **Rôle** | dit ce que la fonction a le droit de faire |
 
+**Le trajet d'une requête :** vous envoyez `POST /tasks`, API Gateway la transforme en **événement** (un texte JSON), Lambda exécute le code, le code lit puis réécrit `tasks.json` dans S3, et la réponse revient par le même chemin.
+
+**Sans serveur** : vous n'installez et ne gérez aucune machine. Vous fournissez le code, AWS l'exécute.
+
 > 💰 **Aucune ressource facturée à l'heure.** Faites quand même le **nettoyage** : l'API est publique, sans mot de passe.
 
 ## 🏁 Point de départ
@@ -48,17 +52,28 @@ aws s3api create-bucket --bucket "$BUCKET_TASKS"
 echo '[]' | aws s3 cp - "s3://$BUCKET_TASKS/tasks.json"
 ```
 
+`[]` est une liste vide. `aws s3 cp -` envoie dans S3 ce qui arrive par le `|`, sans créer de fichier sur votre poste.
+
 Puis le rôle. Lisez [role.sh](role.sh) avant de le lancer :
 
 ```bash
 bash role.sh
 ```
 
-Le rôle permet deux choses : **écrire des journaux**, et **lire ou écrire `tasks.json`**. Rien d'autre. Attendez 10 secondes.
+Une fonction n'a **aucun droit** par défaut. Le script crée son rôle, en deux questions :
+
+| Question | Réponse | Où |
+| --- | --- | --- |
+| **Qui** peut prendre le rôle ? (*trust policy*) | le service Lambda | `trust.json` |
+| **Que** peut-il faire ? (*permissions*) | écrire des journaux, lire et écrire `tasks.json`, rien d'autre | `role.sh` |
+
+Attendez 10 secondes : IAM met un peu de temps à propager un nouveau rôle.
 
 ### 2️⃣ ⌨️ CLI : créer la fonction
 
 Lisez [app/lambda_function.py](app/lambda_function.py), en commençant par `handler` : c'est la fonction appelée à chaque requête.
+
+Lambda reçoit le code dans un fichier **zip** : la première commande le crée, la seconde crée la fonction.
 
 ```bash
 (cd app && python -m zipfile -c ../fonction.zip lambda_function.py)
@@ -99,11 +114,20 @@ cat recu.json
 
 Attendu : `"statusCode": 200` et une liste vide.
 
+`recu.json` contient ce que la fonction **renvoie** : un code HTTP (`statusCode`), des en-têtes et le corps (`body`). La ligne `StatusCode` affichée par la commande dit seulement que l'appel à Lambda a réussi.
+
 🖱️ Onglet **Test** : collez le contenu de `test-get.json`, puis **Test**.
 
 ### 5️⃣ ⌨️ CLI : ouvrir l'API
 
 La fonction marche, mais personne ne peut l'appeler par le web. Cinq commandes, dans l'ordre.
+
+```mermaid
+flowchart LR
+    R["route<br/>POST /tasks"] --> I["intégration<br/>appelle la fonction"] --> F["fonction Lambda"]
+```
+
+Les lignes `VARIABLE=$(...)` gardent un identifiant renvoyé par AWS pour la commande suivante : lancez-les dans le **même terminal**.
 
 **a.** Créer l'API, encore vide :
 
@@ -112,11 +136,9 @@ API_ID=$(aws apigatewayv2 create-api --name "$API_NOM" --protocol-type HTTP \
   --query ApiId --output text | tr -d '\r')
 ```
 
-**b.** L'intégration : « pour répondre, appelle cette fonction » :
+**b.** L'intégration : « pour répondre, appelle cette fonction » (`$FONCTION_ARN`, son identifiant complet, vient de `ids.sh`) :
 
 ```bash
-FONCTION_ARN=$(aws lambda get-function --function-name "$FONCTION" \
-  --query Configuration.FunctionArn --output text | tr -d '\r')
 INTEG=$(aws apigatewayv2 create-integration --api-id "$API_ID" --integration-type AWS_PROXY \
   --integration-uri "$FONCTION_ARN" --payload-format-version 2.0 \
   --query IntegrationId --output text | tr -d '\r')
@@ -143,6 +165,8 @@ aws lambda add-permission --function-name "$FONCTION" --statement-id apigateway 
   --source-arn "arn:aws:execute-api:$AWS_REGION:$ACCOUNT:$API_ID/*/*"
 ```
 
+Il y a donc **deux droits différents** : le **rôle** dit ce que la fonction peut faire ; cette **permission** dit qui peut appeler la fonction. `/*/*` : tous les stages et toutes les routes de cette API seulement.
+
 ### 6️⃣ ⌨️ CLI + 🖱️ Console : tester
 
 ```bash
@@ -152,6 +176,8 @@ curl "$API_URL/tasks"
 ```
 
 Attendu : `201`, puis votre tâche.
+
+`-X POST` envoie une donnée, `-d` en donne le contenu, `-i` affiche le code HTTP. Codes à connaître : `200` réussi, `201` créé, `500` erreur dans la fonction.
 
 🖱️ Regardez :
 
@@ -174,6 +200,8 @@ curl -i -X POST "$API_URL/tasks" -H "Content-Type: application/json" -d '{"title
 
 Attendu : `500`. La réponse ne dit pas pourquoi : cherchez dans les journaux.
 
+C'est voulu : on ne montre pas les détails d'une erreur au client. Le code les écrit dans les journaux.
+
 🖱️ **CloudWatch > Logs Insights**, groupe `/aws/lambda/lab-<prenom>-taskboard`, plage **30 minutes** :
 
 ```
@@ -183,7 +211,16 @@ fields @timestamp, @message
 | limit 20
 ```
 
-Quelle action est refusée ? Sur quelle ressource ? Regardez ensuite **IAM > Roles > `lab-<prenom>-lambda-role`** : que manque-t-il ? Puis réparez :
+Dépliez la ligne trouvée et cherchez : **quelle action** est refusée (`s3:...`) et **sur quelle ressource** ? Regardez ensuite **IAM > Roles > `lab-<prenom>-lambda-role` > Permissions** : que manque-t-il ?
+
+<details>
+<summary>🔎 Indice</summary>
+
+Le rôle doit avoir deux politiques : `AWSLambdaBasicExecutionRole` (journaux) et `s3-tasks` (accès à `tasks.json`). Comptez-les.
+
+</details>
+
+Puis réparez :
 
 ```bash
 bash repare.sh
@@ -207,6 +244,8 @@ filter @type = "REPORT"
 | `memoireMo` | mémoire utilisée, sur 256 Mo |
 | `@initDuration` | temps de préparation : **démarrage à froid** |
 
+**Démarrage à froid** : quand aucune copie de la fonction n'est prête, Lambda doit en préparer une avant d'exécuter le code. Ensuite la copie est réutilisée un moment.
+
 Quels appels ont un `@initDuration` ? Pourquoi pas tous ?
 
 > ✅ **Réussi si :** `POST /tasks` ajoute une tâche, `GET /tasks` la renvoie, et la panne du rôle a été trouvée dans les journaux puis corrigée.
@@ -227,25 +266,31 @@ flowchart LR
 | **file SQS** | garde le message jusqu'à ce qu'il soit traité et supprimé |
 | **DLQ** | file de côté pour les messages jamais traités |
 
-### A. ⌨️ CLI : créer les files et le topic
-
-Lisez [bonus.sh](bonus.sh) (ses 4 parties sont commentées), puis :
+### A. ⌨️ CLI : tout créer
 
 ```bash
 bash bonus.sh
 source ids.sh
 ```
 
+Le script crée les deux files et le topic, puis les relie : chaque message publié sur le topic est copié dans la file (**abonnement**).
+
 ### B. ⌨️ CLI : publier, lire, supprimer
+
+**1.** Publier un message sur le topic :
 
 ```bash
 aws sns publish --topic-arn "$TOPIC_ARN" --message "Bonjour la file"
-RECU=$(aws sqs receive-message --queue-url "$FILE_URL" --wait-time-seconds 10 \
-  --query "Messages[0].ReceiptHandle" --output text | tr -d '\r')
-aws sqs receive-message --queue-url "$FILE_URL"
 ```
 
-La deuxième lecture ne renvoie rien : le message est **caché** pendant 30 secondes, le temps de le traiter. Une fois traité, on le supprime avec son « reçu » (`ReceiptHandle`) :
+**2.** Le lire dans la file, et garder son « reçu » (`ReceiptHandle`) :
+
+```bash
+RECU=$(aws sqs receive-message --queue-url "$FILE_URL" --wait-time-seconds 10 \
+  --query "Messages[0].ReceiptHandle" --output text | tr -d '\r')
+```
+
+**3.** Le supprimer, comme après un traitement réussi :
 
 ```bash
 aws sqs delete-message --queue-url "$FILE_URL" --receipt-handle "$RECU"
@@ -253,27 +298,32 @@ aws sqs delete-message --queue-url "$FILE_URL" --receipt-handle "$RECU"
 
 ### C. ⌨️ CLI : un message jamais supprimé
 
-On réduit le délai à 5 secondes, puis on lit 3 fois sans supprimer :
+Publiez un nouveau message :
 
 ```bash
-aws sqs set-queue-attributes --queue-url "$FILE_URL" --attributes VisibilityTimeout=5
 aws sns publish --topic-arn "$TOPIC_ARN" --message "Jamais supprime"
+```
 
-for lecture in 1 2 3; do
-  echo "--- lecture $lecture"
-  aws sqs receive-message --queue-url "$FILE_URL" --wait-time-seconds 3 --query "Messages[].Body"
-  sleep 7
-done
+Lancez cette lecture **3 fois**, en attendant **15 secondes** entre deux :
 
-echo "--- dans la DLQ"
+```bash
+aws sqs receive-message --queue-url "$FILE_URL" --wait-time-seconds 3 --query "Messages[].Body"
+```
+
+| Lecture | Résultat |
+| --- | --- |
+| 1 et 2 | le message revient : lu, il est seulement **caché** 10 secondes |
+| 3 | rien : après 2 essais, la file l'a déplacé dans la **DLQ** |
+
+Vérifiez :
+
+```bash
 aws sqs receive-message --queue-url "$DLQ_URL" --wait-time-seconds 10 --query "Messages[].Body"
 ```
 
-Les lectures 1 et 2 donnent le message. À la 3ᵉ, la file ne le donne plus : elle l'a déplacé dans la DLQ.
-
 ### D. 🖱️ Console : observer
 
-**SQS > Queues** : regardez **Messages available** et **Messages in flight** (en cours). Sur `lab-<prenom>-queue`, onglet **Dead-letter queue** : la DLQ est reliée.
+**SQS > Queues** : regardez **Messages available** pour les deux files. Sur `lab-<prenom>-queue`, onglet **Dead-letter queue** : la DLQ est reliée.
 
 > ✅ **Réussi si :** un message publié sur le topic est lu dans la file, et un message non supprimé arrive dans la DLQ.
 
