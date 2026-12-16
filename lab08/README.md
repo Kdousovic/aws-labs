@@ -1,6 +1,6 @@
 # 🎭 Lab 8 · Un rôle pour un pipeline
 
-[⬅️ Lab 7](../lab07/README.md) · [🏠 Accueil](../README.md)
+[⬅️ Lab 7](../lab07/README.md) · [🏠 Accueil](../README.md) · [Lab 9 ➡️](../lab09/README.md)
 
 | ⏱️ Durée | 🎯 Objectif |
 | :---: | --- |
@@ -264,4 +264,4 @@ bash supprimer.sh
 
 ---
 
-[⬅️ Lab 7](../lab07/README.md) · [🏠 Accueil](../README.md)
+[⬅️ Lab 7](../lab07/README.md) · [🏠 Accueil](../README.md) · [Lab 9 ➡️](../lab09/README.md)

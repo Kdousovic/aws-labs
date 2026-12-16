@@ -23,6 +23,7 @@ Fil rouge : **TaskBoard**, une petite application de suivi de tâches.
 | 🗄️ | [**Lab 6** · Base de données dans le VPC](lab06/README.md) | RDS PostgreSQL privé, TLS | 50 min |
 | 🕵️ | [**Lab 7** · Retrouver la panne](lab07/README.md) | ALB, Auto Scaling, CloudWatch Logs, Flow Logs, CloudTrail | 50 min (+ 20) |
 | 🎭 | [**Lab 8** · Un rôle pour un pipeline](lab08/README.md) | CloudFormation, OIDC GitHub, change set, drift | 45 min (+ 20) |
+| 🚢 | [**Lab 9** · De l'image Docker à EKS](lab09/README.md) | Docker, ECR, Kubernetes sur EKS | 60 min (+ 20) |
 
 ## 📐 Cadre
 
@@ -68,5 +69,6 @@ source env.sh
 ## 🎓 Prérequis (formateur)
 
 - Droits des participants : EC2, S3, IAM (dont `iam:PassRole` et `iam:CreateServiceLinkedRole`), STS, lecture SSM, RDS, Secrets Manager, KMS, SSM (Session Manager, Run Command, Patch Manager), CloudTrail (`cloudtrail:LookupEvents`), `iam:CreateRole`, `iam:CreateInstanceProfile`.
+- Lab 9 : droits `cloudformation:*`, `eks:*`, `ecr:*` et lecture Elastic Load Balancing , droits EC2/VPC et IAM (`CreateRole`, `AttachRolePolicy`, `PassRole`) ; Docker Desktop et `kubectl` sur les postes ([installation](lab09/README.md)).
 - Un VPC par défaut en `us-east-1` dans chaque compte (sinon : `lab01/rattrapage.sh`).
 - Communiquer aux participants l'URL de démarrage SSO (Région d'IAM Identity Center : `us-east-1`).

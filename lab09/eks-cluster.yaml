@@ -1,0 +1,133 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Lab 9 - Un cluster EKS par participant (VPC public, 2 noeuds sur 2 zones, Pod Identity).
+
+Parameters:
+  Prenom:
+    Type: String
+    AllowedPattern: "^[a-z][a-z0-9-]{1,19}$"
+  VersionKubernetes:
+    Type: String
+    Default: "1.36"
+    Description: Version en support standard (a verifier avant chaque session)
+  Zone1:
+    Type: AWS::EC2::AvailabilityZone::Name
+    Default: us-east-1a
+  Zone2:
+    Type: AWS::EC2::AvailabilityZone::Name
+    Default: us-east-1b
+
+Resources:
+  # Reseau : deux sous-reseaux publics, sans NAT gateway (cout)
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.90.0.0/16
+      EnableDnsHostnames: true
+      EnableDnsSupport: true
+      Tags: [{Key: Name, Value: !Sub "lab-${Prenom}-eks"}]
+  Passerelle:
+    Type: AWS::EC2::InternetGateway
+  Attachement:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref Passerelle
+  Routes:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+  RouteInternet:
+    Type: AWS::EC2::Route
+    DependsOn: Attachement
+    Properties:
+      RouteTableId: !Ref Routes
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref Passerelle
+  SousReseau1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.90.1.0/24
+      AvailabilityZone: !Ref Zone1
+      MapPublicIpOnLaunch: true
+      Tags:
+        - {Key: Name, Value: !Sub "lab-${Prenom}-eks-1"}
+        - {Key: kubernetes.io/role/elb, Value: "1"}
+  SousReseau2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.90.2.0/24
+      AvailabilityZone: !Ref Zone2
+      MapPublicIpOnLaunch: true
+      Tags:
+        - {Key: Name, Value: !Sub "lab-${Prenom}-eks-2"}
+        - {Key: kubernetes.io/role/elb, Value: "1"}
+  Association1:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref SousReseau1, RouteTableId: !Ref Routes}
+  Association2:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref SousReseau2, RouteTableId: !Ref Routes}
+
+  RoleCluster:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "lab-${Prenom}-eks-cluster"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: eks.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEKSClusterPolicy
+  RoleNoeuds:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "lab-${Prenom}-eks-noeuds"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonEKSWorkerNodePolicy
+        - arn:aws:iam::aws:policy/AmazonEKS_CNI_Policy
+        - arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+
+  Cluster:
+    Type: AWS::EKS::Cluster
+    DependsOn: [RouteInternet, Association1, Association2]
+    Properties:
+      Name: !Sub "lab-${Prenom}"
+      Version: !Ref VersionKubernetes
+      RoleArn: !GetAtt RoleCluster.Arn
+      # Jamais de support etendu (plus cher)
+      UpgradePolicy:
+        SupportType: STANDARD
+      # Celui qui cree la pile recoit un access entry : administrateur de CE cluster seulement
+      AccessConfig:
+        AuthenticationMode: API
+        BootstrapClusterCreatorAdminPermissions: true
+      ResourcesVpcConfig:
+        SubnetIds: [!Ref SousReseau1, !Ref SousReseau2]
+
+  Noeuds:
+    Type: AWS::EKS::Nodegroup
+    Properties:
+      ClusterName: !Ref Cluster
+      NodegroupName: !Sub "lab-${Prenom}-noeuds"
+      NodeRole: !GetAtt RoleNoeuds.Arn
+      Subnets: [!Ref SousReseau1, !Ref SousReseau2]
+      InstanceTypes: [t3.small]
+      AmiType: AL2023_x86_64_STANDARD
+      ScalingConfig: {MinSize: 2, DesiredSize: 2, MaxSize: 2}
+
+  AgentPodIdentity:
+    Type: AWS::EKS::Addon
+    DependsOn: Noeuds
+    Properties:
+      ClusterName: !Ref Cluster
+      AddonName: eks-pod-identity-agent

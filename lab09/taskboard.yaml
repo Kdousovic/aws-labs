@@ -1,0 +1,44 @@
+# ${IMAGE} et ${MON_IP} sont remplacés par envsubst avant kubectl apply.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: taskboard
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: taskboard
+  template:
+    metadata:
+      labels:
+        app: taskboard
+    spec:
+      containers:
+        - name: taskboard
+          image: ${IMAGE}
+          ports:
+            - containerPort: 80
+          readinessProbe:          # le pod ne reçoit du trafic que si /health répond
+            httpGet:
+              path: /health
+              port: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: taskboard
+spec:
+  type: LoadBalancer               # AWS crée un load balancer (facturé à l'heure)
+  loadBalancerSourceRanges:
+    - "${MON_IP}/32"               # votre adresse IP seulement
+  selector:
+    app: taskboard
+  ports:
+    - port: 80
+      targetPort: 80
