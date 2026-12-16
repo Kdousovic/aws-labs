@@ -24,7 +24,7 @@ Fil rouge : **TaskBoard**, une petite application de suivi de tâches.
 | 🕵️ | [**Lab 7** · Retrouver la panne](lab07/README.md) | ALB, Auto Scaling, CloudWatch Logs, Flow Logs, CloudTrail | 50 min (+ 20) |
 | 🎭 | [**Lab 8** · Un rôle pour un pipeline](lab08/README.md) | CloudFormation, OIDC GitHub, change set, drift | 45 min (+ 20) |
 | 🚢 | [**Lab 9** · De l'image Docker à EKS](lab09/README.md) | Docker, ECR, Kubernetes sur EKS | 60 min (+ 20) |
-| ⚡ | [**Lab 10** · TaskBoard sans serveur](lab10/README.md) | Lambda, API Gateway, S3, journaux, SQS et SNS | 60 min (+ 20) |
+| ⚡ | [**Lab 10** · TaskBoard sans serveur](lab10/README.md) | Lambda, API Gateway, S3, journaux, SQS et SNS | 45 min (+ 20) |
 
 ## 📐 Cadre
 

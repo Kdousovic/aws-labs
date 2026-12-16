@@ -4,33 +4,26 @@
 
 | ⏱️ Durée | 🎯 Objectif |
 | :---: | --- |
-| 60 min (+ 20 min facultatives) | Exposer TaskBoard avec API Gateway, Lambda et S3, puis diagnostiquer une panne dans les journaux |
+| 45 min (+ 20 min facultatives) | Faire tourner TaskBoard sans serveur, puis trouver la cause d'une panne dans les journaux |
 
-🖱️ = console, pour **observer** · ⌨️ = CLI, pour **créer, modifier, vérifier**. L'outil est indiqué dans chaque titre d'étape.
+🖱️ = console, pour **observer** · ⌨️ = CLI, pour **créer, modifier, vérifier**.
 
 ```mermaid
 flowchart LR
-    C[💻 curl] -->|HTTPS| API[🚪 API Gateway<br/>lab-prenom-api]
-    API --> L[⚡ Lambda<br/>lab-prenom-taskboard]
-    L -->|lire, écrire| S3[(🪣 lab-prenom-tasks<br/>tasks.json)]
-    L --> CW[📜 CloudWatch Logs]
-    R[🎭 rôle d'exécution] -.->|droits| L
+    C[💻 curl] -->|HTTPS| API[🚪 API Gateway]
+    API --> L[⚡ Lambda]
+    L -->|lire, écrire| S3[(🪣 S3 · tasks.json)]
+    L -.-> CW[📜 CloudWatch Logs]
 ```
 
-> 💰 **Aucune ressource facturée à l'heure** : dans ce lab, vous payez à l'usage. Faites quand même le **nettoyage** : l'API est publique, sans authentification.
-
-| Fichier | Contenu |
+| Brique | En une phrase |
 | --- | --- |
-| `app/lambda_function.py` | le code de la fonction |
-| `test-get.json` | un événement de test |
-| `trust.json`, `role.sh` | le rôle d'exécution |
-| `casse.sh`, `repare.sh` | la panne de l'étape 7 |
-| `bonus.sh` | files SQS et topic SNS |
-| `ids.sh`, `rattrapage.sh`, `supprimer.sh` | identifiants, rattrapage, nettoyage |
+| **API Gateway** | reçoit les requêtes web et les transmet à la fonction |
+| **Lambda** | exécute votre code seulement quand une requête arrive |
+| **S3** | garde les tâches, car la fonction ne garde rien |
+| **Rôle** | dit ce que la fonction a le droit de faire |
 
-## ✍️ Comment lire les commandes
-
-Les commandes des étapes 1 à 5 sont données **dans les grandes lignes** : remplacez chaque `<...>`. Les variables (`$FONCTION`, `$BUCKET_TASKS`...) viennent de `ids.sh`. Pour l'aide d'une commande : `aws lambda create-function help`.
+> 💰 **Aucune ressource facturée à l'heure.** Faites quand même le **nettoyage** : l'API est publique, sans mot de passe.
 
 ## 🏁 Point de départ
 
@@ -42,122 +35,113 @@ cd lab10
 source ids.sh
 ```
 
-`env.sh` définit `MSYS_NO_PATHCONV=1` : sans lui, Git Bash transforme `GET /tasks` en chemin Windows.
+Les commandes se copient **telles quelles**. Dans un nouveau terminal, refaites ces trois lignes.
 
 ## 👣 Étapes
 
-### 1️⃣ ⌨️ CLI : préparer le bucket et le rôle
+### 1️⃣ ⌨️ CLI : créer le bucket et le rôle
 
-1. Créez le bucket **privé** :
-
-```bash
-aws s3api create-bucket --bucket <votre bucket de tâches>
-aws s3api get-public-access-block --bucket <votre bucket de tâches>
-```
-
-Attendu : les quatre protections à `true`.
-
-2. Déposez une liste vide dans l'objet `tasks.json` :
+Un bucket **privé** (il l'est par défaut), avec une liste de tâches vide :
 
 ```bash
-echo '[]' | aws s3 cp - "s3://<bucket>/tasks.json"
+aws s3api create-bucket --bucket "$BUCKET_TASKS"
+echo '[]' | aws s3 cp - "s3://$BUCKET_TASKS/tasks.json"
 ```
 
-3. Lisez [role.sh](role.sh) et [trust.json](trust.json), puis :
+Puis le rôle. Lisez [role.sh](role.sh) avant de le lancer :
 
 ```bash
 bash role.sh
 ```
 
-**Qui** peut prendre le rôle ? **Que** peut-il faire, et sur quel objet ? Attendez 10 secondes (propagation IAM).
+Le rôle permet deux choses : **écrire des journaux**, et **lire ou écrire `tasks.json`**. Rien d'autre. Attendez 10 secondes.
 
-### 2️⃣ 🖱️ Console : découvrir Lambda
+### 2️⃣ ⌨️ CLI : créer la fonction
 
-Ouvrez **Lambda > Functions** (région `us-east-1`). Après l'étape 3, ouvrez votre fonction et parcourez ses onglets :
-
-| Onglet | Ce qu'on y voit |
-| --- | --- |
-| **Code** | le code et le handler (*Runtime settings*) |
-| **Test** | envoyer un événement à la main |
-| **Monitor** | les métriques et le lien vers les journaux |
-| **Configuration** | mémoire, timeout, variables d'environnement, rôle, triggers, VPC |
-
-### 3️⃣ ⌨️ CLI : créer la fonction
-
-Lisez [app/lambda_function.py](app/lambda_function.py) : quelles routes ? que se passe-t-il en cas d'erreur ?
-
-Zippez le code (le fichier doit être **à la racine** du zip) :
+Lisez [app/lambda_function.py](app/lambda_function.py), en commençant par `handler` : c'est la fonction appelée à chaque requête.
 
 ```bash
 (cd app && python -m zipfile -c ../fonction.zip lambda_function.py)
-```
 
-Créez la fonction :
-
-```bash
 aws lambda create-function --function-name "$FONCTION" \
-  --runtime <runtime> --handler <fichier.fonction> \
+  --runtime python3.13 --handler lambda_function.handler \
   --role "$ROLE_LAMBDA_ARN" --zip-file fileb://fonction.zip \
-  --timeout <secondes> --memory-size <Mo> \
-  --environment "Variables={<NOM>=<valeur>}"
+  --timeout 10 --memory-size 256 \
+  --environment "Variables={BUCKET=$BUCKET_TASKS}"
 ```
 
-| Réglage | Valeur |
+| Option | Sens |
 | --- | --- |
-| runtime | Python 3.13 |
-| handler | la fonction `handler` du fichier `lambda_function.py` |
-| timeout / mémoire | 10 s / 256 Mo |
-| variable d'environnement | `BUCKET`, le nom de votre bucket de tâches |
-| VPC | **aucun** |
+| `--handler lambda_function.handler` | fichier `lambda_function.py`, fonction `handler` |
+| `--timeout 10 --memory-size 256` | 10 secondes et 256 Mo au maximum |
+| `--environment` | le code lit le nom du bucket dans `BUCKET` |
 
-Retournez ensuite à l'étape 2 (🖱️).
+### 3️⃣ 🖱️ Console : découvrir la fonction
 
-### 4️⃣ ⌨️ CLI + 🖱️ Console : invoquer la fonction directement
+**Lambda > Functions > `lab-<prenom>-taskboard`** :
+
+| Onglet | Ce qu'on y voit |
+| --- | --- |
+| **Code** | votre code |
+| **Test** | envoyer un événement à la main |
+| **Monitor** | les métriques et les journaux |
+| **Configuration** | mémoire, timeout, variables, rôle |
+
+### 4️⃣ ⌨️ CLI + 🖱️ Console : appeler la fonction sans API
+
+Un **événement** est le JSON que la fonction reçoit. [test-get.json](test-get.json) imite un `GET /tasks` :
 
 ```bash
 aws lambda invoke --function-name "$FONCTION" \
-  --cli-binary-format raw-in-base64-out --payload file://<événement de test> recu.json
+  --cli-binary-format raw-in-base64-out --payload file://test-get.json recu.json
 cat recu.json
 ```
 
 Attendu : `"statusCode": 200` et une liste vide.
 
-🖱️ **Console** : onglet **Test**, créez un événement, collez le contenu de [test-get.json](test-get.json), puis **Test**. Lisez la réponse et les journaux affichés.
+🖱️ Onglet **Test** : collez le contenu de `test-get.json`, puis **Test**.
 
 ### 5️⃣ ⌨️ CLI : ouvrir l'API
 
-| Commande `aws ...` | Ce qu'elle fait |
-| --- | --- |
-| `apigatewayv2 create-api` | crée l'API HTTP, encore vide |
-| `apigatewayv2 create-integration` | dit à l'API d'appeler la fonction et sous quel format |
-| `apigatewayv2 create-route` | relie une méthode et un chemin à l'intégration |
-| `apigatewayv2 create-stage` | publie l'API à une adresse |
-| `lambda add-permission` | autorise **cette** API à invoquer la fonction |
+La fonction marche, mais personne ne peut l'appeler par le web. Cinq commandes, dans l'ordre.
+
+**a.** Créer l'API, encore vide :
 
 ```bash
-API_ID=$(aws apigatewayv2 create-api --name "$API_NOM" --protocol-type <type> \
+API_ID=$(aws apigatewayv2 create-api --name "$API_NOM" --protocol-type HTTP \
   --query ApiId --output text | tr -d '\r')
-
-FONCTION_ARN=$(aws lambda get-function --function-name "$FONCTION" \
-  --query Configuration.FunctionArn --output text | tr -d '\r')
-
-INTEG=$(aws apigatewayv2 create-integration --api-id "$API_ID" --integration-type <type proxy> \
-  --integration-uri "$FONCTION_ARN" --payload-format-version <version> \
-  --query IntegrationId --output text | tr -d '\r')
-
-# À faire deux fois : GET /tasks et POST /tasks
-aws apigatewayv2 create-route --api-id "$API_ID" --route-key "<MÉTHODE /chemin>" --target "integrations/$INTEG"
-
-aws apigatewayv2 create-stage --api-id "$API_ID" --stage-name '$default' <option de déploiement automatique>
-
-aws lambda add-permission --function-name "$FONCTION" --statement-id apigateway \
-  --action lambda:InvokeFunction --principal <service appelant> \
-  --source-arn "arn:aws:execute-api:$AWS_REGION:$ACCOUNT:$API_ID/*/*"
 ```
 
-> 💡 Gardez les guillemets **simples** autour de `'$default'` : c'est un nom, pas une variable.
+**b.** L'intégration : « pour répondre, appelle cette fonction » :
 
-Bloqué ou en retard : `bash rattrapage.sh` fait les étapes 1 à 5.
+```bash
+FONCTION_ARN=$(aws lambda get-function --function-name "$FONCTION" \
+  --query Configuration.FunctionArn --output text | tr -d '\r')
+INTEG=$(aws apigatewayv2 create-integration --api-id "$API_ID" --integration-type AWS_PROXY \
+  --integration-uri "$FONCTION_ARN" --payload-format-version 2.0 \
+  --query IntegrationId --output text | tr -d '\r')
+```
+
+**c.** Les routes : les deux requêtes acceptées :
+
+```bash
+aws apigatewayv2 create-route --api-id "$API_ID" --route-key "GET /tasks" --target "integrations/$INTEG"
+aws apigatewayv2 create-route --api-id "$API_ID" --route-key "POST /tasks" --target "integrations/$INTEG"
+```
+
+**d.** Le stage : publier l'API, et republier à chaque changement :
+
+```bash
+aws apigatewayv2 create-stage --api-id "$API_ID" --stage-name '$default' --auto-deploy
+```
+
+**e.** La permission : autoriser **cette** API à appeler la fonction :
+
+```bash
+aws lambda add-permission --function-name "$FONCTION" --statement-id apigateway \
+  --action lambda:InvokeFunction --principal apigateway.amazonaws.com \
+  --source-arn "arn:aws:execute-api:$AWS_REGION:$ACCOUNT:$API_ID/*/*"
+```
 
 ### 6️⃣ ⌨️ CLI + 🖱️ Console : tester
 
@@ -167,14 +151,14 @@ curl -i -X POST "$API_URL/tasks" -H "Content-Type: application/json" -d '{"title
 curl "$API_URL/tasks"
 ```
 
-Attendu : `201` pour le POST, puis la tâche dans la réponse du GET.
+Attendu : `201`, puis votre tâche.
 
-🖱️ **Console** :
+🖱️ Regardez :
 
-- **API Gateway > APIs > `lab-<prenom>-api`** : **Routes**, **Integrations**, **Stages** et l'**Invoke URL**.
+- **API Gateway > `lab-<prenom>-api`** : **Routes**, **Integrations**, **Stages**, **Invoke URL** ;
 - **S3 > votre bucket > `tasks.json` > Open**.
 
-### 7️⃣ ⌨️ CLI + 🖱️ Console : panne et diagnostic (module 7)
+### 7️⃣ ⌨️ CLI + 🖱️ Console : panne et diagnostic
 
 ```bash
 bash casse.sh
@@ -188,7 +172,7 @@ Attendez 30 secondes, puis :
 curl -i -X POST "$API_URL/tasks" -H "Content-Type: application/json" -d '{"title":"Pendant la panne"}'
 ```
 
-Attendu : `500`. Le message ne dit rien : la cause est dans les journaux.
+Attendu : `500`. La réponse ne dit pas pourquoi : cherchez dans les journaux.
 
 🖱️ **CloudWatch > Logs Insights**, groupe `/aws/lambda/lab-<prenom>-taskboard`, plage **30 minutes** :
 
@@ -199,7 +183,7 @@ fields @timestamp, @message
 | limit 20
 ```
 
-Quelle action est refusée ? Pour quel rôle ? Sur quelle ressource ? Vérifiez dans **IAM > Roles > `lab-<prenom>-lambda-role`**, puis réparez :
+Quelle action est refusée ? Sur quelle ressource ? Regardez ensuite **IAM > Roles > `lab-<prenom>-lambda-role`** : que manque-t-il ? Puis réparez :
 
 ```bash
 bash repare.sh
@@ -209,7 +193,7 @@ Attendez 30 secondes et refaites un POST : `201`.
 
 ### 8️⃣ 🖱️ Console : lire une ligne REPORT
 
-Dans **Logs Insights**, même groupe :
+Lambda écrit une ligne `REPORT` à la fin de chaque appel. Dans **Logs Insights**, même groupe :
 
 ```
 filter @type = "REPORT"
@@ -217,32 +201,35 @@ filter @type = "REPORT"
 | sort @timestamp asc
 ```
 
-- Quelle durée, quelle mémoire utilisée sur les 256 Mo ?
-- Quels appels ont un `Init Duration` (**démarrage à froid**) ?
-- Le premier appel est-il plus lent que les suivants ? Pourquoi ?
+| Colonne | Sens |
+| --- | --- |
+| `@duration` | temps d'exécution (ms) |
+| `memoireMo` | mémoire utilisée, sur 256 Mo |
+| `@initDuration` | temps de préparation : **démarrage à froid** |
 
-## 🔍 Vérification
+Quels appels ont un `@initDuration` ? Pourquoi pas tous ?
 
-```bash
-curl -i -X POST "$API_URL/tasks" -H "Content-Type: application/json" -d '{"title":"Verification"}'
-curl "$API_URL/tasks"
-```
-
-> ✅ **Réussi si :** `POST /tasks` ajoute une tâche, `GET /tasks` la renvoie, et la panne du rôle a été diagnostiquée à partir des journaux puis corrigée.
+> ✅ **Réussi si :** `POST /tasks` ajoute une tâche, `GET /tasks` la renvoie, et la panne du rôle a été trouvée dans les journaux puis corrigée.
 
 ## 🚀 Pour aller plus loin (facultatif, ~20 min)
 
-**SNS**, **SQS** et la file de lettres mortes (**DLQ**). Droits nécessaires en plus : SQS et SNS. Rien n'est facturé à l'heure.
+Ici, on envoie des messages sans appeler directement celui qui les traite.
 
 ```mermaid
 flowchart LR
-    P[⌨️ publish] --> T[📣 topic SNS] --> Q[📥 file]
-    Q -->|lu 2 fois, jamais supprimé| D[⚰️ DLQ]
+    P[⌨️ publish] --> T[📣 topic SNS] --> Q[📥 file SQS]
+    Q -->|lu 2 fois sans être supprimé| D[⚰️ DLQ]
 ```
 
-### A. ⌨️ CLI : créer les files, le topic et l'abonnement
+| Brique | En une phrase |
+| --- | --- |
+| **topic SNS** | diffuse chaque message à ses abonnés |
+| **file SQS** | garde le message jusqu'à ce qu'il soit traité et supprimé |
+| **DLQ** | file de côté pour les messages jamais traités |
 
-Lisez [bonus.sh](bonus.sh) : à quoi servent `RedrivePolicy` et `Policy` ? Puis :
+### A. ⌨️ CLI : créer les files et le topic
+
+Lisez [bonus.sh](bonus.sh) (ses 4 parties sont commentées), puis :
 
 ```bash
 bash bonus.sh
@@ -253,20 +240,20 @@ source ids.sh
 
 ```bash
 aws sns publish --topic-arn "$TOPIC_ARN" --message "Bonjour la file"
-aws sqs receive-message --queue-url "$FILE_URL" --wait-time-seconds 10
+RECU=$(aws sqs receive-message --queue-url "$FILE_URL" --wait-time-seconds 10 \
+  --query "Messages[0].ReceiptHandle" --output text | tr -d '\r')
+aws sqs receive-message --queue-url "$FILE_URL"
 ```
 
-Relancez tout de suite `receive-message` : rien. Le message est **invisible** pendant 30 secondes. Copiez le `ReceiptHandle` reçu, puis supprimez le message :
+La deuxième lecture ne renvoie rien : le message est **caché** pendant 30 secondes, le temps de le traiter. Une fois traité, on le supprime avec son « reçu » (`ReceiptHandle`) :
 
 ```bash
-aws sqs delete-message --queue-url "$FILE_URL" --receipt-handle "<ReceiptHandle>"
+aws sqs delete-message --queue-url "$FILE_URL" --receipt-handle "$RECU"
 ```
 
-> 💡 `MessageId` n'est pas le `ReceiptHandle`. Le `ReceiptHandle` change à chaque lecture.
+### C. ⌨️ CLI : un message jamais supprimé
 
-### C. ⌨️ CLI : envoyer un message dans la DLQ
-
-Réduisez le délai à 5 secondes, publiez, puis lisez sans supprimer :
+On réduit le délai à 5 secondes, puis on lit 3 fois sans supprimer :
 
 ```bash
 aws sqs set-queue-attributes --queue-url "$FILE_URL" --attributes VisibilityTimeout=5
@@ -274,21 +261,19 @@ aws sns publish --topic-arn "$TOPIC_ARN" --message "Jamais supprime"
 
 for lecture in 1 2 3; do
   echo "--- lecture $lecture"
-  aws sqs receive-message --queue-url "$FILE_URL" --wait-time-seconds 3 \
-    --message-system-attribute-names ApproximateReceiveCount --query "Messages[].[Body,Attributes]"
+  aws sqs receive-message --queue-url "$FILE_URL" --wait-time-seconds 3 --query "Messages[].Body"
   sleep 7
 done
 
+echo "--- dans la DLQ"
 aws sqs receive-message --queue-url "$DLQ_URL" --wait-time-seconds 10 --query "Messages[].Body"
 ```
 
-Les lectures 1 et 2 renvoient le message. À la 3ᵉ, la file ne le donne plus : elle le déplace dans la DLQ.
+Les lectures 1 et 2 donnent le message. À la 3ᵉ, la file ne le donne plus : elle l'a déplacé dans la DLQ.
 
-### D. 🖱️ Console : observer les files
+### D. 🖱️ Console : observer
 
-**SQS > Queues** : lisez **Messages available** et **Messages in flight**. Sur `lab-<prenom>-queue`, onglet **Dead-letter queue** : la DLQ est-elle bien reliée ?
-
-> 💡 Le bouton **Poll for messages** compte aussi comme une lecture.
+**SQS > Queues** : regardez **Messages available** et **Messages in flight** (en cours). Sur `lab-<prenom>-queue`, onglet **Dead-letter queue** : la DLQ est reliée.
 
 > ✅ **Réussi si :** un message publié sur le topic est lu dans la file, et un message non supprimé arrive dans la DLQ.
 
@@ -298,22 +283,19 @@ Les lectures 1 et 2 renvoient le message. À la 3ᵉ, la file ne le donne plus :
 bash supprimer.sh
 ```
 
-Le script supprime : l'API, la fonction, son groupe de journaux, le rôle, `tasks.json` et le bucket, les files, le topic et l'abonnement. Il peut être relancé sans erreur.
+Il supprime tout (bonus compris) et peut être relancé sans erreur.
 
 ## 🆘 Si ça bloque
 
-- `BucketAlreadyExists` : le nom est pris par un autre compte. `export BUCKET_TASKS="lab-$PRENOM-tasks-$ACCOUNT"`, puis `source ids.sh`.
+- **En retard** : `bash rattrapage.sh` fait les étapes 1 à 5.
+- `BucketAlreadyExists` : le nom est pris. `export BUCKET_TASKS="lab-$PRENOM-tasks-$ACCOUNT"`, puis `source ids.sh`, et reprenez à l'étape 1.
 - `The role defined for the function cannot be assumed by Lambda` : attendez 10 secondes et relancez.
-- `ResourceConflictException` : la fonction ou l'autorisation existe déjà.
-- `fonction.zip` introuvable : lancez les commandes depuis `lab10`.
-- `Invalid base64` à l'invocation : ajoutez `--cli-binary-format raw-in-base64-out`.
-- `500` dès le début : lisez les journaux (étape 7). `NoSuchBucket` : mauvaise variable `BUCKET`. `AccessDenied` : `bash role.sh` ; si `tasks.json` n'existe pas, refaites l'étape 1 (sans droit de lister le bucket, S3 répond `AccessDenied` pour un objet absent).
-- `Runtime.ImportModuleError` : handler ou contenu du zip incorrect.
-- `{"message":"Internal Server Error"}` et aucun journal : l'autorisation `add-permission` manque ou vise une autre API.
-- `{"message":"Not Found"}` : route absente. Les clés doivent être exactement `GET /tasks` et `POST /tasks` (`aws apigatewayv2 get-routes --api-id "$API_ID"`).
-- Logs Insights vide : attendez 1 minute et élargissez la plage.
-- Bonus : `QueueDeletedRecently` : attendez 60 secondes. Aucun message reçu : relancez `bash bonus.sh`, puis publiez à nouveau.
-- En retard : `bash rattrapage.sh`.
+- `ResourceConflictException` ou `ConflictException` : c'est déjà créé, passez à la suite.
+- `500` dès l'étape 4 ou 6 : lisez les journaux (requête de l'étape 7). Si c'est `AccessDenied`, relancez `bash role.sh` et vérifiez que `tasks.json` existe (étape 1).
+- `{"message":"Internal Server Error"}` sans journal : refaites l'étape 5e.
+- `{"message":"Not Found"}` : refaites l'étape 5c.
+- Logs Insights vide : attendez 1 minute.
+- Bonus, aucun message reçu : relancez `bash bonus.sh`, puis publiez à nouveau. `QueueDeletedRecently` : attendez 60 secondes.
 
 ---
 
