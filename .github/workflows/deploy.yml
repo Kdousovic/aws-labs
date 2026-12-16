@@ -1,0 +1,43 @@
+# Exemple de workflow GitHub Actions (facultatif). Ce fichier n'est PAS actif ici :
+# pour l'essayer, copiez-le dans VOTRE dépôt sous .github/workflows/deploy.yml
+# et remplacez 302056973249 et walid.
+name: deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write   # autorise la demande de jeton OIDC
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      # Étape de lecture du sub : à lancer en premier si le rôle refuse le jeton.
+      # Le sub n'est pas un secret. N'imprimez jamais le jeton lui-même.
+      - name: Lire les revendications du jeton
+        run: |
+          JETON=$(curl -sH "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | python3 -c "import sys,json; print(json.load(sys.stdin)['value'])")
+          echo "::add-mask::$JETON"
+          python3 - "$JETON" <<'PY'
+          import base64, json, sys
+          charge = sys.argv[1].split(".")[1]
+          charge += "=" * (-len(charge) % 4)
+          claims = json.loads(base64.urlsafe_b64decode(charge))
+          for cle in ("sub", "aud", "repository", "repository_id", "repository_owner_id", "ref"):
+              print(cle, "=", claims.get(cle))
+          PY
+
+      - uses: aws-actions/configure-aws-credentials@v4   # prenez la version majeure courante
+        with:
+          role-to-assume: arn:aws:iam::302056973249:role/lab-walid-deploy
+          aws-region: us-east-1
+
+      - run: aws sts get-caller-identity
+
+      - name: Publier dans releases/
+        run: |
+          echo "version ${GITHUB_SHA}" > release.txt
+          aws s3 cp release.txt "s3://lab-walid-deploy-302056973249/releases/release.txt"
