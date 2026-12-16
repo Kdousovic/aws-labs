@@ -247,7 +247,7 @@ Attendu : `200`, et les deux cibles `healthy` (commande de l'étape 8).
 
 ## 🚀 Pour aller plus loin (facultatif, ~20 min)
 
-Sans nouveau droit ni ressource facturée à l'heure. Vous pratiquez ici l'**alerte** et le diagnostic **par les journaux** d'une panne que l'ALB masque.
+Sans nouveau droit ni ressource facturée à l'heure. Vous pratiquez ici l'**alerte** sur une panne que l'ALB masque.
 
 ### A. 🖱️ Créer l'alarme et la notification e-mail
 
@@ -268,7 +268,6 @@ aws cloudwatch describe-alarms --alarm-names "lab-$PRENOM-unhealthy" --query "Me
 Sans cela, le groupe Auto Scaling remplace l'instance en échec et la panne disparaît.
 
 ```bash
-source ids.sh
 aws autoscaling suspend-processes --auto-scaling-group-name "$ASG_NOM" --scaling-processes ReplaceUnhealthy
 ```
 
@@ -289,17 +288,7 @@ La page répond toujours : l'ALB n'envoie plus rien à l'instance en échec. Une
 ### D. 🖱️ Diagnostiquer et voir l'alarme
 
 1. **EC2 > Target groups** : quelle cible est en échec, avec quelle raison ?
-2. **CloudWatch > Logs Insights**, groupe `lab-<prenom>-taskboard`, plage **10 minutes** :
-
-```
-fields @timestamp, @logStream, @message
-| sort @timestamp desc
-| dedup @logStream
-```
-
-   Une ligne par instance : la dernière reçue. Laquelle s'est arrêtée alors que l'autre continue ?
-
-3. **CloudWatch > Alarms** : après 2 à 3 minutes, l'état est `In alarm` et l'e-mail arrive.
+2. **CloudWatch > Alarms** : après 2 à 3 minutes, l'état est `In alarm` et l'e-mail arrive.
 
 ### E. ⌨️ Réparer
 
@@ -313,7 +302,7 @@ Le script redémarre l'application et rétablit le remplacement des instances.
 >
 > Lancez `corriger.sh` avant de terminer : sinon le groupe Auto Scaling ne remplace plus rien.
 
-> ✅ **Réussi si :** la seconde panne est diagnostiquée avec les logs, et l'alarme est passée à `ALARM`.
+> ✅ **Réussi si :** la cible en échec est identifiée, et l'alarme est passée à `ALARM`.
 
 ## 🧹 Nettoyage
 

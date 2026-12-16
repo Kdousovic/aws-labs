@@ -10,13 +10,9 @@
 
 ```mermaid
 flowchart LR
-    GH["🐙 GitHub Actions"] -->|"jeton OIDC : aud + sub"| STS["🔑 STS<br/>AssumeRoleWithWebIdentity"]
-    OIDC["🪪 Fournisseur OIDC<br/>token.actions.githubusercontent.com"] -.->|"fait confiance à"| STS
-    STS -->|"aud et sub exacts"| R["🎭 Rôle lab-prenom-deploy"]
-    R -->|"PutObject, GetObject"| A[("🪣 releases/*")]
-    R -.->|"⛔ AccessDenied"| B[("🪣 reste du bucket")]
-    CFN["📦 CloudFormation<br/>role-cicd.yaml"] -.->|crée| OIDC
-    CFN -.->|crée| R
+    GH["🐙 GitHub Actions"] -->|"jeton OIDC"| R["🎭 Rôle lab-prenom-deploy"]
+    R -->|"✅ lire, écrire"| A[("🪣 releases/")]
+    R -.->|"⛔ tout le reste"| B[("🪣 autres fichiers")]
 ```
 
 Le pipeline ne détient **aucune clé** : GitHub lui remet un jeton signé, et AWS l'échange contre des identifiants temporaires **seulement si** le jeton vient du bon dépôt (`sub`) et vise la bonne audience (`aud`).

@@ -1,6 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: Lab 8 - Un role pour un pipeline GitHub Actions, limite au prefixe releases/ d'un seul bucket.
 
+# Valeurs fournies au deploiement
 Parameters:
   Prenom:
     Type: String
@@ -51,10 +52,12 @@ Resources:
         - Key: Name
           Value: !Sub "lab-${Prenom}-deploy-${AWS::AccountId}"
 
+  # LE ROLE que le pipeline va prendre
   RoleDeploy:
     Type: AWS::IAM::Role
     Properties:
       RoleName: !Sub "lab-${Prenom}-deploy"
+      # QUI peut prendre le role : un jeton GitHub dont aud ET sub sont exacts (StringEquals, sans joker)
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -66,17 +69,20 @@ Resources:
               StringEquals:
                 "token.actions.githubusercontent.com:aud": sts.amazonaws.com
                 "token.actions.githubusercontent.com:sub": !Ref GitHubSub
+      # CE QUE le role peut faire : rien d'autre que ce qui est liste ici
       Policies:
         - PolicyName: deploy-releases
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
+              # Ecrire et lire les objets, sous releases/ seulement. Pas de suppression.
               - Sid: LireEtEcrireReleases
                 Effect: Allow
                 Action:
                   - s3:PutObject
                   - s3:GetObject
                 Resource: !Sub "arn:aws:s3:::lab-${Prenom}-deploy-${AWS::AccountId}/releases/*"
+              # ListBucket porte sur le bucket : la condition limite la liste au prefixe releases/
               - Sid: ListerReleases
                 Effect: Allow
                 Action: s3:ListBucket
@@ -88,6 +94,7 @@ Resources:
         - Key: Name
           Value: !Sub "lab-${Prenom}-deploy"
 
+# RoleArn : la valeur a donner a GitHub (role-to-assume)
 Outputs:
   RoleArn:
     Description: ARN du role a donner a GitHub Actions (role-to-assume)
