@@ -55,24 +55,34 @@ Copie la page, puis liste le bucket. Attendu : une ligne qui finit par `index.ht
 1. Si un **forfait** (*plan*) est proposé : choisissez **Pay as you go**.
 2. **Distribution name** : `lab-<prenom>-cdn`, type **Single website or app**.
 3. **Origin type** : **Amazon S3**, puis choisissez `lab-<prenom>-site-...` avec **Browse S3**.
-4. **Décochez** **Allow private S3 bucket access to CloudFront** et choisissez **Customize origin settings**.
-5. **Origin access** : **Origin access control settings**, puis **Create new OAC** (gardez les valeurs proposées).
-6. **Web Application Firewall** : **Do not enable security protections**.
-7. **Create distribution**.
-8. Onglet **General > Settings > Edit** : **Default root object** = `index.html`, puis **Save changes**.
+4. **Settings** : laissez **Allow private S3 bucket access to CloudFront** coché (c'est lui qui crée l'**OAC**) et les réglages **recommended**.
+5. **Web Application Firewall** : **Do not enable security protections**.
+6. **Create distribution**.
+7. Onglet **General > Settings > Edit** : **Default root object** = `index.html`, puis **Save changes**.
 
-> ⚠️ Le forfait gratuit empêche de retirer le web ACL et de supprimer la distribution : prenez bien **Pay as you go**. Ne laissez pas CloudFront écrire la policy du bucket : c'est vous qui le ferez à l'étape 4.
+> ⚠️ Le forfait gratuit empêche de retirer le web ACL et de supprimer la distribution : prenez bien **Pay as you go**.
+
+🖱️ Onglet **Origins** : l'origine S3 utilise un **Origin access control**. Onglet **Security > Origin access** : il y est listé.
 
 Attendu : la distribution est en **Deploying**. **Pendant l'attente, faites l'étape 5.**
 
 ### 3️⃣ ⌨️ CLI : premier essai
 
+CloudFront a aussi écrit une policy sur votre bucket. Pour comprendre à quoi elle sert, **retirez-la** :
+
 ```bash
 source ids.sh
+aws s3api delete-bucket-policy --bucket "$BUCKET_SITE"
+aws s3api get-bucket-policy --bucket "$BUCKET_SITE"
+```
+
+`source ids.sh` retrouve `DIST_ID` et le domaine `CF`. La 3ᵉ commande doit répondre `NoSuchBucketPolicy` : le bucket n'a plus de policy. Puis attendez la fin du déploiement :
+
+```bash
 aws cloudfront wait distribution-deployed --id "$DIST_ID"
 ```
 
-Retrouve `DIST_ID` et le domaine `CF`, puis attend la fin du déploiement.
+Premier essai :
 
 ```bash
 curl -4 -i "https://$CF/"
@@ -137,15 +147,17 @@ Attendu : `lab-<prenom>-ipset` dans la liste.
 
 > 💡 **Web ACL** : les règles WAF appliquées à chaque requête, avec une action par défaut. La nouvelle console l'appelle **protection pack**.
 
-Ouvrez **WAF & Shield**. Si possible, utilisez l'ancienne console (lien dans le menu de gauche), région **Global (CloudFront)** :
+Ouvrez **WAF & Shield**, puis **Add protection pack (web ACL)** :
 
-1. **Web ACLs > Create web ACL** : nom `lab-<prenom>-acl`, type **Amazon CloudFront distributions**.
-2. **Add AWS resources** : cochez votre distribution.
-3. **Add rules > Add my own rules** > **IP set** : nom `bloquer-ip`, IP set `lab-<prenom>-ipset`, adresse source, action **Block**.
-4. **Default action** : **Allow**.
-5. Gardez le reste, puis **Create web ACL**.
+1. **Tell us about your app** : choisissez n'importe quelle catégorie (par exemple **Content & publishing systems**). Cet écran ne sert qu'à recommander des protections.
+2. **Add resources** : **Amazon CloudFront distributions**, puis votre distribution.
+3. **Choose initial protections** : **You build it** (pas de règles managées, elles sont payantes).
+4. Nom : `lab-<prenom>-acl`.
+5. Ajoutez une **règle personnalisée** de type **IP set** : nom `bloquer-ip`, votre IP Set `lab-<prenom>-ipset`, action **Block**.
+6. Action par défaut : **Allow**.
+7. Gardez le reste, puis créez le protection pack.
 
-Nouvelle console : **Add protection pack (web ACL) > Add resources** (votre distribution), **You build it**, même nom, puis une règle personnalisée **IP set** en **Block**, action par défaut **Allow**.
+> L'ancienne console s'appelle **Create web ACL** : mêmes réglages (type **Amazon CloudFront distributions**, règle **IP set** en **Block**, **Default action** = **Allow**).
 
 Attendu : la règle `bloquer-ip` est visible, et la distribution figure dans les ressources associées.
 
@@ -220,7 +232,7 @@ Il retire le web ACL, supprime web ACL et IP Set, désactive puis supprime la di
 
 - **En retard** : `bash rattrapage.sh` fait les étapes 1 à 6.
 - `DIST_ID=None` : la distribution n'utilise pas votre bucket, ou n'est pas créée. Vérifiez l'origine.
-- 200 dès l'étape 3 : CloudFront a écrit la policy. `aws s3api delete-bucket-policy --bucket "$BUCKET_SITE"`, puis `aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*"`.
+- 200 à l'étape 3 : la policy est encore là. Refaites `aws s3api delete-bucket-policy --bucket "$BUCKET_SITE"`, puis `aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*"`.
 - 403 après l'étape 4 : vérifiez `cat policy.json`, attendez 1 minute. L'origine doit utiliser l'OAC.
 - `AccessDenied` sur `/` mais pas sur `/index.html` : **Default root object** manque (étape 2).
 - Pas de 403 à l'étape 7 : attendez 2 minutes ; vérifiez l'association et que l'IP Set contient votre adresse (`curl -4 https://checkip.amazonaws.com`).
