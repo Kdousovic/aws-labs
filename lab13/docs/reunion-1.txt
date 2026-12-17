@@ -1,0 +1,8 @@
+Compte rendu - Réunion du lundi : lancement du projet Horizon
+Participants : Alice, Bruno, Chloé
+
+Alice présente le calendrier : la première version doit être prête fin mars.
+Bruno signale que la maquette n'est pas validée et qu'il manque deux écrans.
+Chloé propose de tester la page d'accueil avec cinq utilisateurs.
+Décision : Bruno termine la maquette avant vendredi.
+Prochaine réunion : lundi prochain, 10 h.

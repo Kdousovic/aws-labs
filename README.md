@@ -27,6 +27,7 @@ Fil rouge : **TaskBoard**, une petite application de suivi de tâches.
 | ⚡ | [**Lab 10** · TaskBoard sans serveur](lab10/README.md) | Lambda, API Gateway, S3, journaux, SQS et SNS | 45 min (+ 20) |
 | 🔒 | [**Lab 11** · TaskBoard en HTTPS](lab11/README.md) | Route 53, certificat ACM, ALB en HTTPS | 45 min (+ 15) |
 | 🛡️ | [**Lab 12** · CloudFront, WAF et un 403](lab12/README.md) | S3 privé, CloudFront OAC, AWS WAF | 45 min (+ 15) |
+| 📝 | [**Lab 13** · Résumer des comptes rendus](lab13/README.md) | FSx for Lustre lié à S3, Bedrock | 45 min |
 
 ## 📐 Cadre
 
@@ -76,5 +77,6 @@ source env.sh
 - Lab 10 : droits `lambda:*`, `apigateway:*`, `logs:*`, IAM (`CreateRole`, `PassRole`, `PutRolePolicy`) et, pour le bonus, `sqs:*` et `sns:*`.
 - Lab 11 : droits `route53:*`, `acm:*`, `elasticloadbalancing:*` et EC2 ; le domaine `taskboards.click` et une zone `<prenom>.taskboards.click` déléguée dans chaque compte.
 - Lab 12 : droits `s3:*`, `cloudfront:*` et `wafv2:*`.
+- Lab 13 : droits `fsx:*`, `bedrock:InvokeModel`, EC2 (`ModifyVpcAttribute`, groupes de sécurité), IAM (rôle et profil d'instance), SSM (Session Manager, Run Command) et S3. Modèle Bedrock `amazon.nova-lite-v1:0` (variable `MODEL_ID`), activé sans formulaire ; un modèle Anthropic exigerait le formulaire d'usage dans chaque compte. FSx est facturé à l'heure (environ 0,25 $/h).
 - Un VPC par défaut en `us-east-1` dans chaque compte (sinon : `lab01/rattrapage.sh`).
 - Communiquer aux participants l'URL de démarrage SSO (Région d'IAM Identity Center : `us-east-1`).
