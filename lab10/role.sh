@@ -17,3 +17,5 @@ aws iam put-role-policy --role-name "$ROLE_NOM" --policy-name s3-tasks --policy-
   "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"s3:GetObject\",\"s3:PutObject\"],\"Resource\":\"arn:aws:s3:::$BUCKET_TASKS/tasks.json\"}]}"
 
 echo "Rôle prêt : $ROLE_LAMBDA_ARN"
+
+

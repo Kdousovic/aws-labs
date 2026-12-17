@@ -1,6 +1,6 @@
 # ⚡ Lab 10 · TaskBoard sans serveur
 
-[⬅️ Lab 9](../lab09/README.md) · [🏠 Accueil](../README.md)
+[⬅️ Lab 9](../lab09/README.md) · [🏠 Accueil](../README.md) · [Lab 11 ➡️](../lab11/README.md)
 
 | ⏱️ Durée | 🎯 Objectif |
 | :---: | --- |
@@ -349,4 +349,4 @@ Il supprime tout (bonus compris) et peut être relancé sans erreur.
 
 ---
 
-[⬅️ Lab 9](../lab09/README.md) · [🏠 Accueil](../README.md)
+[⬅️ Lab 9](../lab09/README.md) · [🏠 Accueil](../README.md) · [Lab 11 ➡️](../lab11/README.md)
