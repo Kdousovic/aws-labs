@@ -23,7 +23,6 @@ flowchart LR
 ## ✅ Avant de commencer
 
 - Le VPC du lab 3 doit exister (sous-réseau public `10.0.1.0/24`, groupe `lab-<prenom>-web`). Sinon, voir « Si ça bloque ».
-- **Formateur** : le modèle `amazon.nova-lite-v1:0` n'exige aucun formulaire. Si vous le remplacez (variable `MODEL_ID` dans `env.sh`) par un modèle **Anthropic**, le formulaire d'usage doit être rempli **dans chaque compte avant le lab**.
 - Ajoutez dans votre `env.sh` la ligne `export MODEL_ID="amazon.nova-lite-v1:0"` si elle manque (voir `env.sh.example`).
 
 ## 🏁 Point de départ
@@ -83,13 +82,17 @@ Les deux boucles ouvrent les ports depuis `lab-<prenom>-web` (le client) et depu
 
 🖱️ **FSx > Create file system > Amazon FSx for Lustre** :
 
-1. **Deployment and storage type** : **Scratch, SSD** (`Scratch 2`). **Throughput** et **capacité** : gardez le minimum proposé (1,2 TiB).
-2. **Lustre version** : **2.15** (le client installé à l'étape 5 est en 2.15 : une autre version refuse le montage).
-3. **Network** : votre VPC `lab-<prenom>-vpc`, sous-réseau `lab-<prenom>-public-1a`, groupe de sécurité `lab-<prenom>-fsx` (retirez le groupe par défaut).
-4. **Data repository integration** : liez le bucket : **File system path** `/`, **Data repository path** `s3://lab-<prenom>-docs`, cochez **Import metadata from repository** ; import et export **automatiques désactivés** (l'export se fera à la main à l'étape 7).
-5. **Name** : `lab-<prenom>-fsx`, puis **Create file system**.
-
-> ℹ️ Si l'écran de création ne propose pas de lien S3, faites-le après : ouvrez le système > onglet **Data repository** > **Create data repository association**, mêmes valeurs.
+1. **Name** : `lab-<prenom>-fsx`
+2. **Deployment and storage type** : **Scratch, SSD** (`Scratch 2`). **Throughput** et **capacité** : gardez le minimum proposé (1,2 TiB).
+3. **Lustre version** : **2.15** (le client installé à l'étape 5 est en 2.15 : une autre version refuse le montage).
+4. **Network** : votre VPC `lab-<prenom>-vpc`, sous-réseau `lab-<prenom>-public-1a`, groupe de sécurité `lab-<prenom>-fsx` (retirez le groupe par défaut).
+5. Section **Data Repository Import/Export** :
+   - **File system path** : `/`
+   - **Data repository path** : `s3://lab-<prenom>-docs`
+   - **Import metadata from repository** : laissez coché
+   - **Import policy** : laissez les cases par défaut
+   - **Export policy** : cliquez **Deselect all** (l'export se fera à la main à l'étape 7, sinon FSx enverrait les résumés vers S3 tout seul)
+6. Cliquez sur **Create file system**.
 
 Attendu : statut **Creating**. Comptez 7 à 10 minutes. **Pendant l'attente, faites les étapes 3 et 4.**
 
@@ -103,7 +106,17 @@ aws bedrock-runtime converse --model-id "$MODEL_ID" \
   --query "[output.message.content[0].text, usage.inputTokens, usage.outputTokens]" --output text
 ```
 
-Le prompt est tapé à la main. Attendu : un résumé en français, puis deux nombres (tokens envoyés, tokens reçus). Changez la consigne (« en 3 mots », « en anglais ») et relancez.
+| Partie | Sens |
+| --- | --- |
+| `aws bedrock-runtime converse` | appelle l'API de conversation de Bedrock |
+| `--model-id "$MODEL_ID"` | le modèle qui répond (`amazon.nova-lite-v1:0`) |
+| `--messages 'role=user,content=[{text="..."}]'` | votre message : un rôle (`user`) et un texte, **le prompt tapé à la main** |
+| `--query "[...]"` | ne garde que le texte de la réponse et le nombre de tokens |
+| `output.message.content[0].text` | le résumé |
+| `usage.inputTokens`, `usage.outputTokens` | tokens envoyés, tokens reçus |
+| `--output text` | affichage en texte simple |
+
+Attendu : un résumé en français, puis deux nombres (tokens envoyés, tokens reçus). Changez la consigne (« en 3 mots », « en anglais ») et relancez.
 
 ### 4️⃣ ⌨️ CLI : créer le rôle de l'instance
 
@@ -159,7 +172,9 @@ Répétez jusqu'à `AVAILABLE`. Puis vérifiez le lien S3 :
 aws fsx describe-data-repository-associations --query "Associations[].[Lifecycle,DataRepositoryPath]" --output text
 ```
 
-Attendu : `AVAILABLE   s3://lab-<prenom>-docs` (quelques minutes de plus que FSx). Affichez la commande de montage à copier :
+Attendu : `AVAILABLE   s3://lab-<prenom>-docs`. Le lien reste en `CREATING` **5 à 10 minutes** après FSx : c'est normal, relancez la commande de temps en temps.
+
+Affichez la commande de montage à copier :
 
 ```bash
 echo "sudo mount -t lustre -o relatime,flock $FS_DNS@tcp:/$FS_MOUNT /mnt/fsx"
@@ -170,10 +185,17 @@ Dans la session (vous êtes **sur l'instance**) :
 
 ```bash
 sudo dnf install -y lustre-client jq
+```
+
+Installe le client Lustre et `jq` (outil JSON). Attendez la fin (`Complete!`) avant de continuer.
+
+```bash
 sudo mkdir -p /mnt/fsx
 ```
 
-Installe le client Lustre et `jq` (outil JSON). Collez ensuite la commande `sudo mount ...` affichée plus haut, puis :
+Crée le dossier où FSx sera monté. Il est **vide** tant que FSx n'est pas monté dessus.
+
+**Collez la commande `sudo mount -t lustre ...` affichée plus haut** (votre DNS et votre `mountname` y sont déjà remplis). Elle relie FSx au dossier. Attendu : aucun message, le montage prend quelques secondes. Puis :
 
 ```bash
 ls /mnt/fsx
@@ -187,11 +209,19 @@ Toujours dans la session :
 
 ```bash
 MODEL_ID=amazon.nova-lite-v1:0
-sudo chown "$USER" /mnt/fsx
+```
+
+```bash
+sudo chown $(whoami) /mnt/fsx
+```
+
+`chown` vous donne le droit d'écrire sur le disque. **Une commande `sudo` se tape seule** : elle avale les lignes collées après elle.
+
+```bash
 mkdir /mnt/fsx/resumes
 ```
 
-`chown` vous donne le droit d'écrire sur le disque. Puis la boucle :
+Crée le dossier des résumés sur FSx. Puis la boucle :
 
 ```bash
 for f in /mnt/fsx/*.txt; do
@@ -239,14 +269,6 @@ aws s3 ls "s3://$BUCKET_DOCS/resumes/"
 
 Attendu : `reunion-1.json`, `reunion-2.json` et `reunion-3.json` : **les résumés sont dans S3**.
 
-**Qui a fait quoi ?**
-
-| Élément | Rôle |
-| --- | --- |
-| S3 | ? |
-| FSx | ? |
-| Bedrock | ? |
-
 > ✅ **Réussi si :** les résumés des 3 comptes rendus sont dans le bucket S3, et vous savez dire quel élément a **lu** les fichiers (FSx) et lequel les a **résumés** (Bedrock).
 
 ## 🧹 Nettoyage
@@ -266,7 +288,10 @@ Il termine l'instance, supprime **FSx en premier** (facturé tant qu'il existe) 
 - `mount ... Invalid argument` : version de Lustre incompatible. Le système doit être en **2.15**.
 - `ls /mnt/fsx` est vide : le lien S3 n'est pas `AVAILABLE` (étape 5), ou `Import metadata` n'a pas été coché. Recréez l'association.
 - `AccessDeniedException` sur `converse` : le rôle n'est pas attaché à l'instance, ou `MODEL_ID` ne correspond pas à la policy. Attendez 1 minute après le lancement.
-- `Permission denied` en écrivant dans `/mnt/fsx` : faites `sudo chown "$USER" /mnt/fsx`.
+- `ls /mnt/fsx` est vide : le `sudo mount ...` n'a pas été lancé (ou le lien S3 n'est pas `AVAILABLE`). Vérifiez avec `mount | grep lustre`.
+- `ls: cannot access '/mnt/fsx'` : le dossier n'existe pas, refaites `sudo mkdir -p /mnt/fsx`. Les commandes `sudo` se tapent **une par une** : elles avalent les lignes collées après elles.
+- `No such file or directory` sur `/mnt/fsx/resumes/...` : le dossier manque, faites `mkdir /mnt/fsx/resumes`, puis relancez la boucle.
+- `Permission denied` en écrivant dans `/mnt/fsx` : faites `sudo chown $(whoami) /mnt/fsx`.
 - Accents illisibles dans le terminal : `source ids.sh` règle l'encodage de la CLI.
 - Export en `FAILED` : lisez `aws fsx describe-data-repository-tasks --task-ids "$TACHE" --query "DataRepositoryTasks[0].FailureDetails"`. Le dossier `resumes` doit exister sur FSx.
 - `EntityAlreadyExists` / `InvalidGroup.Duplicate` / `BucketAlreadyOwnedByYou` : déjà créé, continuez.
