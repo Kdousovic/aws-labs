@@ -26,6 +26,7 @@ Fil rouge : **TaskBoard**, une petite application de suivi de tâches.
 | 🚢 | [**Lab 9** · De l'image Docker à EKS](lab09/README.md) | Docker, ECR, Kubernetes sur EKS | 60 min (+ 20) |
 | ⚡ | [**Lab 10** · TaskBoard sans serveur](lab10/README.md) | Lambda, API Gateway, S3, journaux, SQS et SNS | 45 min (+ 20) |
 | 🔒 | [**Lab 11** · TaskBoard en HTTPS](lab11/README.md) | Route 53, certificat ACM, ALB en HTTPS | 45 min (+ 15) |
+| 🛡️ | [**Lab 12** · CloudFront, WAF et un 403](lab12/README.md) | S3 privé, CloudFront OAC, AWS WAF | 45 min (+ 15) |
 
 ## 📐 Cadre
 
@@ -74,5 +75,6 @@ source env.sh
 - Lab 9 : droits `cloudformation:*`, `eks:*`, `ecr:*` et lecture Elastic Load Balancing , droits EC2/VPC et IAM (`CreateRole`, `AttachRolePolicy`, `PassRole`) ; Docker Desktop et `kubectl` sur les postes ([installation](lab09/README.md)).
 - Lab 10 : droits `lambda:*`, `apigateway:*`, `logs:*`, IAM (`CreateRole`, `PassRole`, `PutRolePolicy`) et, pour le bonus, `sqs:*` et `sns:*`.
 - Lab 11 : droits `route53:*`, `acm:*`, `elasticloadbalancing:*` et EC2 ; le domaine `taskboards.click` et une zone `<prenom>.taskboards.click` déléguée dans chaque compte.
+- Lab 12 : droits `s3:*`, `cloudfront:*` et `wafv2:*`.
 - Un VPC par défaut en `us-east-1` dans chaque compte (sinon : `lab01/rattrapage.sh`).
 - Communiquer aux participants l'URL de démarrage SSO (Région d'IAM Identity Center : `us-east-1`).

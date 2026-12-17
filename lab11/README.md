@@ -1,6 +1,6 @@
 # 🔒 Lab 11 · TaskBoard en HTTPS sur votre domaine
 
-[⬅️ Lab 10](../lab10/README.md) · [🏠 Accueil](../README.md)
+[⬅️ Lab 10](../lab10/README.md) · [🏠 Accueil](../README.md) · [Lab 12 ➡️](../lab12/README.md)
 
 | ⏱️ Durée | 🎯 Objectif |
 | :---: | --- |
@@ -266,4 +266,4 @@ Environ 2 minutes. Il supprime les enregistrements `app` et de validation, les l
 
 ---
 
-[⬅️ Lab 10](../lab10/README.md) · [🏠 Accueil](../README.md)
+[⬅️ Lab 10](../lab10/README.md) · [🏠 Accueil](../README.md) · [Lab 12 ➡️](../lab12/README.md)
